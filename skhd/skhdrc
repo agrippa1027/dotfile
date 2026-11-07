@@ -66,7 +66,6 @@ ctrl + alt + shift - tab : "$HOME/.config/skhd/wm.sh" cycle-display prev
 
 # Layout and ricing
 alt - t : /opt/homebrew/bin/yabai -m window --toggle float
-alt - j : /opt/homebrew/bin/yabai -m window --toggle split
 alt - f : /opt/homebrew/bin/yabai -m window --toggle zoom-fullscreen
 ctrl + alt - f : /opt/homebrew/bin/yabai -m window --toggle native-fullscreen
 alt - o : "$HOME/.config/skhd/wm.sh" sticky
@@ -78,5 +77,4 @@ alt - 0x18 : "$HOME/.config/skhd/wm.sh" resize width 40
 alt - 0x1B : "$HOME/.config/skhd/wm.sh" resize width -40
 alt + shift - 0x18 : "$HOME/.config/skhd/wm.sh" resize height 40
 alt + shift - 0x1B : "$HOME/.config/skhd/wm.sh" resize height -40
-alt + shift - space : "$HOME/.local/bin/sketchybar" --bar hidden=toggle
 ctrl + alt + shift - r : /bin/bash "$HOME/.config/yabai/yabairc" && /opt/homebrew/bin/skhd --reload

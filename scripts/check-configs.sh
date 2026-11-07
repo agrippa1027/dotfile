@@ -31,11 +31,8 @@ require_file 'yabai config' "$config_root/yabai/yabairc"
 require_file 'skhd config' "$config_root/skhd/skhdrc"
 require_file 'Window shortcut helper' "$config_root/skhd/wm.sh"
 require_file 'Ghostty config' "$config_root/ghostty/config"
-require_file 'SketchyBar config' "$config_root/sketchybar/sketchybarrc"
-require_file 'SketchyBar app icon font' "$config_root/sketchybar/vendor/app-font/sketchybar-app-font.ttf"
-require_file 'SketchyBar app icon map' "$config_root/sketchybar/vendor/app-font/icon_map.lua"
-require_file 'SketchyBar Lua entry point' "$config_root/sketchybar/init.lua"
-require_file 'SbarLua runtime' "$config_root/sketchybar/runtime/sketchybar.so"
+require_file 'Native Spaces menu bar' "$config_root/spaces-menubar/runtime/spaces-menubar"
+[[ -x "$config_root/spaces-menubar/runtime/spaces-menubar" ]] || die 'Build spaces-menubar first'
 require_file 'tmux config' "$config_root/tmux/tmux.conf"
 require_file 'Zsh config' "$config_root/.zshrc"
 require_file 'Zsh secrets' "$config_root/zsh/secrets.zsh"
@@ -47,23 +44,10 @@ require_file 'Starship config' "$config_root/starship.toml"
 require_file 'Zed settings' "$config_root/zed/settings.json"
 require_file 'Yazi config' "$config_root/yazi/yazi.toml"
 
-for required_command in yabai skhd sketchybar lua luac jq tmux zsh starship zoxide fzf yazi python3; do
+for required_command in yabai skhd jq tmux zsh starship zoxide fzf yazi python3; do
   require_command "$required_command"
 done
 [[ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ]] || die 'Ghostty app is not installed'
-[[ -x "$config_root/sketchybar/sketchybarrc" ]] || die 'SketchyBar launcher is not executable'
-bash -n "$config_root/sketchybar/sketchybarrc"
-luac -p "$config_root"/sketchybar/*.lua "$config_root"/sketchybar/lib/*.lua \
-  "$config_root"/sketchybar/items/*.lua "$config_root"/sketchybar/items/widgets/*.lua \
-  "$config_root/sketchybar/vendor/app-font/icon_map.lua"
-lua - "$config_root/sketchybar" <<'LUA'
-local root = arg[1]
-package.path = root .. "/?.lua;" .. package.path
--- Load the native API explicitly; ./sketchybar/init.lua can otherwise shadow it.
-package.preload.sketchybar = assert(package.loadlib(root .. "/runtime/sketchybar.so", "luaopen_sketchybar"))
-assert(type(require("sketchybar").event_loop) == "function", "SbarLua runtime failed to load")
-LUA
-ok 'SketchyBar Lua syntax and runtime validate'
 [[ "$HOME/.zshrc" -ef "$config_root/.zshrc" ]] || die "$HOME/.zshrc is not linked to the managed config"
 
 python3 - "$config_root/aerospace/aerospace.toml" "$config_root/skhd/skhdrc" <<'PY'

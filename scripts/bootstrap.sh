@@ -8,13 +8,10 @@ fi
 
 echo "Installing core CLI tools..."
 brew install git neovim tmux yazi btop fzf ripgrep fd starship zoxide stow deno bun nvm go pnpm python jq lua
-brew tap FelixKratz/formulae
-brew trust --formula felixkratz/formulae/sketchybar
-brew install sketchybar
 # HEAD includes the Space-creation fix required by macOS 26.6 (upstream #2799).
 brew install --HEAD asmvik/formulae/yabai
 brew install asmvik/formulae/skhd
-"$HOME/.config/scripts/install-sketchybar-lua.sh"
+make -C "$HOME/.config/spaces-menubar"
 mkdir -p "$HOME/.nvm"
 
 echo "Installing UI apps..."
