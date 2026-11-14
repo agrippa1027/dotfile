@@ -28,7 +28,7 @@ yabai -m config mouse_drop_action swap
 
 # Native macOS menu bar is accounted for by yabai.
 yabai -m config external_bar off:0:0
-yabai -m config top_padding 10
+yabai -m config top_padding 2
 yabai -m config bottom_padding 10
 yabai -m config left_padding 10
 yabai -m config right_padding 10

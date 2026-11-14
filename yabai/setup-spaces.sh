@@ -6,6 +6,27 @@ case "${1:-}" in ''|--arrange) ;; *) exit 2 ;; esac
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 make -s -C "$script_dir"
 
+# yabai labels live in daemon memory. Recover their native Space UUIDs before
+# choosing defaults, so a restart cannot redirect a shortcut to an empty desktop.
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/yabai"
+label_file="$state_dir/workspace-labels.json"
+if [[ -f "$label_file" ]]; then
+  jq -e 'type == "array" and all(.[];
+    (.uuid | type == "string") and (.label | test("^ws-([0-9]|a)$"))) and
+    ((map(.uuid) | unique | length) == length) and
+    ((map(.label) | unique | length) == length)' "$label_file" >/dev/null
+  spaces=$(yabai -m query --spaces)
+  while IFS=$'\t' read -r index native_label; do
+    [[ -n "$index" ]] || continue
+    yabai -m space "$index" --label "$native_label"
+  done < <(jq -r --slurpfile saved "$label_file" '
+    . as $live | $saved[0][] as $entry |
+    select(all($live[]; .label != $entry.label)) |
+    $live[] | select(.uuid == $entry.uuid and .label == "" and
+      .["is-native-fullscreen"] == false) |
+    [.index, $entry.label] | @tsv' <<< "$spaces")
+fi
+
 displays=$(yabai -m query --displays)
 # The larger external monitor hosts the numbered workspaces; the laptop gets a.
 primary=$(jq -r 'max_by(.frame.w * .frame.h).index' <<< "$displays")
@@ -40,3 +61,11 @@ done
 
 # Labels are stable; native Mission Control positions are not.
 "$script_dir/runtime/order-spaces"
+
+mkdir -p "$state_dir"
+candidate=$(mktemp "$state_dir/workspace-labels.XXXXXX")
+trap 'rm -f "$candidate"' EXIT
+yabai -m query --spaces | jq '[.[] |
+  select(.["is-native-fullscreen"] == false and
+    (.label | test("^ws-([0-9]|a)$"))) | {uuid, label}]' > "$candidate"
+mv "$candidate" "$label_file"

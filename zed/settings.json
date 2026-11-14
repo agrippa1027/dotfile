@@ -7,8 +7,8 @@
     "allow_data_collection": "yes",
     "provider": "zed",
   },
-  // "ui_font_family": "Maple Mono NF",
-  "ui_font_family": "Comic Code Ligatures",
+  "ui_font_family": "JetBrains Mono",
+  // "ui_font_family": "Comic Code Ligatures",
   "prettier": {
     "allowed": true,
   },
@@ -33,11 +33,11 @@
   // ============================================================
   "ui_font_size": 16,
   // "buffer_font_family": "Maple Mono NF",
-  "buffer_font_family": "Comic Code Ligatures",
+  "buffer_font_family": "JetBrains Mono",
   "buffer_font_fallbacks": ["Maple Mono NF"],
   "buffer_font_size": 16,
   "buffer_line_height": {
-    "custom": 1.7,
+    "custom": 1.6,
   },
 
   // ============================================================
@@ -80,15 +80,19 @@
   },
   "agent": {
     "threads_sidebar": {
-      "position": "right"
+      "position": "right",
     },
-    "default_profile": "ask",
+    "default_profile": "write",
     "tool_permissions": {
       "tools": {
+        "create_directory": {
+          "default": "allow",
+        },
         "search_web": {
-          "default": "allow"
+          "default": "allow",
         },
         "move_path": {
+          "default": "allow",
           "always_allow": [
             {
               "pattern": "^Log/",
@@ -99,6 +103,7 @@
           "default": "allow",
         },
         "delete_path": {
+          "default": "allow",
           "always_allow": [
             {
               "pattern": "^\\.config/",
@@ -123,10 +128,10 @@
       "network_hosts": ["zed.dev"],
     },
     "default_model": {
-      "provider": "zed.dev",
+      "provider": "openai-subscribed",
       "model": "gpt-6.1-sol",
       "enable_thinking": true,
-      "effort": "high",
+      "effort": "medium",
     },
     "dock": "right",
     "favorite_models": [],
@@ -137,6 +142,9 @@
   //  LANGUAGES
   // ============================================================
   "languages": {
+    "Markdown": {
+      "soft_wrap": "none",
+    },
     "C": {
       "show_edit_predictions": true,
       "formatter": "language_server",
@@ -171,6 +179,15 @@
     "HTML": {
       "show_edit_predictions": true,
     },
+    "Swift": {
+      "formatter": {
+        "external": {
+          "command": "/usr/bin/xcrun",
+          "arguments": ["swift-format", "format", "-"],
+        },
+      },
+      "format_on_save": "on",
+    },
     "Go": {
       "formatter": "language_server",
       "format_on_save": "on",
@@ -194,10 +211,17 @@
   // Terminals open in center panes via `workspace::NewCenterTerminal`.
   "terminal": {
     // "font_family": "Maple Mono NF",
-    "font_family": "Comic Code Ligatures",
+    "font_family": "JetBrains Mono",
     "font_fallbacks": ["Maple Mono NF"],
     "line_height": {
       "custom": 1.7,
     },
+  },
+
+  // ============================================================
+  //  Markdown
+  // ============================================================
+  "markdown_preview": {
+    "limit_content_width": false,
   },
 }

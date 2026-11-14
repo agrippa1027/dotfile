@@ -13,12 +13,10 @@ available to apps. Option+Delete also keeps its native word-deletion behavior.
 | ⌘ ⇧ E | Zed |
 | ⌘ ⇧ L | Append a timestamp to today's log and open it in a floating Zed window |
 | ⌘ ⇧ N | Neovim terminal when installed; Zed otherwise |
-| ⌘ ⇧ O | Obsidian |
 | ⌘ ⇧ A | ChatGPT website |
-| ⌥ K | This shortcut reference |
 | ⌃ ⌥ L | Lock the screen |
-| ⌥ arrows | Focus a window; cross to the adjacent display at an edge |
-| ⌥ ⇧ arrows | Swap tiled windows |
+| ⌥ H/J/K/L | Focus a window; cross to the adjacent display at an edge |
+| ⌥ ⇧ H/J/K/L | Swap tiled windows |
 | ⌥ 1…9, 0, A | Focus the named Space |
 | ⌥ ⇧ 1…9, 0 | Send the window to that Space and follow |
 | ⌃ ⌥ ⇧ 1…9, 0 | Send the window there without following |
@@ -28,7 +26,6 @@ available to apps. Option+Delete also keeps its native word-deletion behavior.
 | ⌥ ⇧ Tab | Move the entire current Space to the next monitor and follow it |
 | ⌃ ⌥ Tab / ⌃ ⌥ ⇧ Tab | Next / previous monitor |
 | ⌥ T | Toggle floating |
-| ⌥ J | Toggle tile split orientation |
 | ⌥ F | Fill the current Space; toggle again to restore |
 | ⌃ ⌥ F | Native macOS fullscreen |
 | ⌥ O | Toggle sticky and floating together |
@@ -38,13 +35,13 @@ available to apps. Option+Delete also keeps its native word-deletion behavior.
 | ⌃ ⌥ ⇧ Backspace | Toggle the current Space’s inner gaps |
 | ⌥ = / ⌥ − | Grow / shrink window width |
 | ⌥ ⇧ = / ⌥ ⇧ − | Grow / shrink window height |
-| ⌥ ⇧ Space | Show/hide SketchyBar |
 | ⌃ ⌥ ⇧ R | Reload yabai configuration and shortcuts |
 | ⌥ drag / ⌥ right-drag | Move / resize windows |
 
-Space `a` is available with Option+A, through SketchyBar, and desktop cycling.
+Space `a` is available with Option+A, through the native workspace menu, and desktop cycling.
 Command+A stays Select All. Native Space labels use the internal prefix `ws-`
 (for example, `ws-0`); shortcuts and the bar show only the final character.
+
 Moving a Space preserves its windows as a separate desktop on the destination
 monitor. When moving a display's last Space, macOS requires an empty desktop
 to remain behind; the helper creates one automatically.
@@ -64,6 +61,6 @@ time on each press. It reuses the Zed Log workspace, brings it to the current
 desktop, and places the cursor below the timestamp. The Log folder remains
 the project root for browsing other entries. Save edits before pressing the
 shortcut again so Zed can reload the appended timestamp from disk.
-SketchyBar, tiling, and shortcuts are separate services. macOS must grant
+The native workspace menu, tiling, and shortcuts are separate services. macOS must grant
 Accessibility access to yabai and skhd; window animations also need Screen
 Recording access for yabai. Secure Keyboard Entry prevents skhd from receiving keys.

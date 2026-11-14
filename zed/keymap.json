@@ -187,6 +187,9 @@
     // Center terminals participate in the same pane navigation as editor tabs.
     "context": "Terminal",
     "bindings": {
+      // Preserve Shift+Enter through tmux for multiline input in Codex.
+      "shift-enter": ["terminal::SendText", "\u001b[13;2u"],
+
       // Ctrl-w is the terminal gateway to workspace commands.
       // Short aliases retained for quick access.
       "ctrl-w space": "file_finder::Toggle",

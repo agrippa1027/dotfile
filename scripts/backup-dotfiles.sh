@@ -30,14 +30,13 @@ backup_items=(
   .config/aerospace
   .config/yabai
   .config/skhd
-  .config/sketchybar
+  .config/spaces-menubar
   .config/borders
   .config/ghostty
   .config/tmux
   .config/starship.toml
   .config/zed/settings.json
   .config/zed/keymap.json
-  .config/theme
   .config/scripts
 )
 
