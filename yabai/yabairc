@@ -41,7 +41,7 @@ yabai -m config active_window_opacity 1.0
 yabai -m config normal_window_opacity 0.96
 yabai -m config window_opacity_duration 0.15
 yabai -m config window_shadow float
-# Short eased tile transitions; live verification is recorded in TILE-TRANSITIONS.md.
+# Short eased tile transitions.
 # If the historical CoreVideo hang returns, set this to 0.0 to disable frame animations.
 yabai -m config window_animation_duration 0.18
 yabai -m config window_animation_easing ease_out_cubic
