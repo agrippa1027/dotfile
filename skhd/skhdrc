@@ -14,10 +14,7 @@ cmd + shift - a : /usr/bin/open 'https://chatgpt.com'
 # alt - k : /usr/bin/open -a TextEdit "$HOME/.config/skhd/README.md"
 ctrl + alt - l : /opt/homebrew/bin/skhd -k 'cmd + ctrl - q'
 
-# Directional focus and swaps
-alt - h : "$HOME/.config/skhd/wm.sh" focus west
-alt - j : "$HOME/.config/skhd/wm.sh" focus south
-alt - k : "$HOME/.config/skhd/wm.sh" focus north
+# Directional focus and swaps alt - h : "$HOME/.config/skhd/wm.sh" focus west alt - j : "$HOME/.config/skhd/wm.sh" focus south alt - k : "$HOME/.config/skhd/wm.sh" focus north
 alt - l : "$HOME/.config/skhd/wm.sh" focus east
 alt + shift - h : /opt/homebrew/bin/yabai -m window --swap west
 alt + shift - j : /opt/homebrew/bin/yabai -m window --swap south
