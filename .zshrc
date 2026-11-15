@@ -1,3 +1,5 @@
+# shellcheck source-path=SCRIPTDIR/..
+
 [[ -x /opt/homebrew/bin/brew ]] || {
   print -u2 'Homebrew is required; run ~/.config/scripts/bootstrap.sh'
   return 1
