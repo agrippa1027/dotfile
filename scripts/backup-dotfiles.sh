@@ -28,9 +28,7 @@ checksum="$archive.sha256"
 backup_items=(
   .config/.zshrc
   .config/aerospace
-  .config/yabai
   .config/skhd
-  .config/spaces-menubar
   .config/borders
   .config/ghostty
   .config/tmux

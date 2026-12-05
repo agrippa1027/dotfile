@@ -26,13 +26,10 @@ assert_contains() {
   ok "$1"
 }
 
-require_file 'Archived AeroSpace config' "$config_root/aerospace/aerospace.toml"
-require_file 'yabai config' "$config_root/yabai/yabairc"
+require_file 'AeroSpace config' "$config_root/aerospace/aerospace.toml"
 require_file 'skhd config' "$config_root/skhd/skhdrc"
-require_file 'Window shortcut helper' "$config_root/skhd/wm.sh"
+require_file 'Scratchpad launcher' "$config_root/aerospace/scratchpad.sh"
 require_file 'Ghostty config' "$config_root/ghostty/config"
-require_file 'Native Spaces menu bar' "$config_root/spaces-menubar/runtime/spaces-menubar"
-[[ -x "$config_root/spaces-menubar/runtime/spaces-menubar" ]] || die 'Build spaces-menubar first'
 require_file 'tmux config' "$config_root/tmux/tmux.conf"
 require_file 'Zsh config' "$config_root/.zshrc"
 require_file 'Zsh secrets' "$config_root/zsh/secrets.zsh"
@@ -44,7 +41,7 @@ require_file 'Starship config' "$config_root/starship.toml"
 require_file 'Zed settings' "$config_root/zed/settings.json"
 require_file 'Yazi config' "$config_root/yazi/yazi.toml"
 
-for required_command in yabai skhd jq tmux zsh starship zoxide fzf yazi python3; do
+for required_command in aerospace skhd jq tmux zsh starship zoxide fzf yazi python3; do
   require_command "$required_command"
 done
 [[ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ]] || die 'Ghostty app is not installed'
@@ -55,7 +52,9 @@ import sys
 import tomllib
 
 with open(sys.argv[1], "rb") as config_file:
-    tomllib.load(config_file)
+    aerospace = tomllib.load(config_file)
+window_bindings = aerospace["mode"]["main"]["binding"]
+assert all(window_bindings[f"alt-{key}"] == f"workspace {key}" for key in "1234567890a")
 
 bindings = {}
 for line in open(sys.argv[2]):
@@ -67,15 +66,13 @@ for line in open(sys.argv[2]):
     assert key not in bindings, f"Duplicate shortcut: {key}"
     assert command.strip(), f"Empty shortcut: {key}"
     bindings[key] = command.strip()
-assert bindings["cmd - return"] == "/usr/bin/open -na Ghostty"
+assert bindings["cmd - return"].endswith("/usr/bin/open -na Ghostty")
 assert bindings["cmd + shift - return"] == "/usr/bin/open -a Firefox"
-assert all(f"alt - {number}" in bindings for number in "1234567890a")
 assert all(f"cmd - {key}" not in bindings for key in ("c", "v", "a", "q", "w", "space", "tab", "f", "s", "o", "k", "backspace"))
-assert all('cmd' not in key.split(' - ')[0] for key, action in bindings.items() if 'yabai' in action or 'wm.sh' in action and not key.endswith(' - n'))
 PY
-bash -n "$config_root/yabai/yabairc" "$config_root/yabai/setup-spaces.sh" \
-  "$config_root/yabai/setup-scripting-addition.sh" "$config_root/skhd/wm.sh"
-ok 'Archived AeroSpace TOML, yabai shell config, and skhd bindings validate'
+bash -n "$config_root/aerospace/scratchpad.sh"
+bash -n "$config_root/skhd/log.sh"
+ok 'AeroSpace and skhd configs validate'
 
 /Applications/Ghostty.app/Contents/MacOS/ghostty \
   +validate-config --config-file="$config_root/ghostty/config" >/dev/null 2>&1

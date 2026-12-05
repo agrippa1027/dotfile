@@ -8,14 +8,12 @@ fi
 
 echo "Installing core CLI tools..."
 brew install git neovim tmux yazi btop fzf ripgrep fd starship zoxide stow deno bun nvm go pnpm python jq lua
-# HEAD includes the Space-creation fix required by macOS 26.6 (upstream #2799).
-brew install --HEAD asmvik/formulae/yabai
 brew install asmvik/formulae/skhd
-make -C "$HOME/.config/spaces-menubar"
 mkdir -p "$HOME/.nvm"
 
 echo "Installing UI apps..."
 brew install --cask ghostty raycast font-maple-mono-nf
+brew install --cask nikitabobko/tap/aerospace
 
 zinit_home="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 echo "Ensuring Zinit is installed..."
@@ -42,5 +40,5 @@ fi
 ln -sfn "$HOME/.config/.zshrc" "$HOME/.zshrc"
 
 echo "Bootstrap finished."
-echo "Window manager: grant yabai/skhd Accessibility access, run sudo bash ~/.config/yabai/setup-scripting-addition.sh, then yabai --start-service and skhd --start-service."
+echo "Open AeroSpace and grant it Accessibility access. Grant skhd Accessibility access and run skhd --start-service for the app launchers."
 echo "Next: run ~/.config/scripts/check-configs.sh"
