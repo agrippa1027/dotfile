@@ -1,0 +1,6 @@
+export NVM_DIR="$HOME/.nvm"
+export BUN_INSTALL="$HOME/.bun"
+export GOPATH="$HOME/go"
+export GOBIN="$GOPATH/bin"
+export PNPM_HOME="$HOME/Library/pnpm"
+export PATH="$BUN_INSTALL/bin:$HOME/.opencode/bin:$HOME/.local/bin:/usr/local/go/bin:$GOBIN:$PNPM_HOME/bin:$PATH"

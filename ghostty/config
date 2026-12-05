@@ -1,4 +1,4 @@
-font-family = "Comic Code Ligatures"
+font-family = "JetBrains Mono"
 font-thicken = true
 font-size = 17
 adjust-cell-height = 16
@@ -7,12 +7,12 @@ shell-integration-features = no-cursor
 cursor-style = block
 cursor-style-blink = true
 
-window-decoration = true
+window-decoration = none
 macos-titlebar-style = hidden
 window-padding-balance = true
 window-padding-color = background
-window-padding-x = 2
-window-padding-y = 2
+window-padding-x = 12
+window-padding-y = 12
 
 mouse-hide-while-typing = true
 macos-option-as-alt = true
@@ -21,6 +21,5 @@ keybind = shift+enter=text:\x1b[13;2u
 keybind = alt+enter=text:\x1b[13;3u
 keybind = alt+shift+enter=text:\x1b[13;4u
 
-
-background-opacity = 0.90
+background-opacity = 0.98
 background-blur = false

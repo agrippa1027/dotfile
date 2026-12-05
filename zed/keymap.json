@@ -20,10 +20,6 @@
       // navigation / pickers
       "space space": "file_finder::Toggle",
       "space f f": "file_finder::Toggle",
-      "space f d": [
-        "task::Spawn",
-        { "task_name": "Dired: Browse Files", "reveal_target": "center" },
-      ],
       "space f r": "projects::OpenRecent",
       "space f n": "workspace::NewFile",
       "space ,": "tab_switcher::ToggleAll",
@@ -145,10 +141,6 @@
       // finders / pickers
       "space space": "file_finder::Toggle",
       "space f f": "file_finder::Toggle",
-      "space f d": [
-        "task::Spawn",
-        { "task_name": "Dired: Browse Files", "reveal_target": "center" },
-      ],
       "space f r": "projects::OpenRecent",
       "space f n": "workspace::NewFile",
       "space ,": "tab_switcher::ToggleAll",
@@ -187,6 +179,9 @@
     // Center terminals participate in the same pane navigation as editor tabs.
     "context": "Terminal",
     "bindings": {
+      // Preserve Shift+Enter through tmux for multiline input in Codex.
+      "shift-enter": ["terminal::SendText", "\u001b[13;2u"],
+
       // Ctrl-w is the terminal gateway to workspace commands.
       // Short aliases retained for quick access.
       "ctrl-w space": "file_finder::Toggle",

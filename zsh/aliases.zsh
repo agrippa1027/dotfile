@@ -1,0 +1,5 @@
+alias ls='ls -G'
+alias vim='nvim'
+alias c='clear'
+alias python='python3'
+alias diary='nvim ~/Documents/diary.md'

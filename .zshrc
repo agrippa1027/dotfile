@@ -1,3 +1,5 @@
+# shellcheck source-path=SCRIPTDIR/..
+
 [[ -x /opt/homebrew/bin/brew ]] || {
   print -u2 'Homebrew is required; run ~/.config/scripts/bootstrap.sh'
   return 1
@@ -9,7 +11,11 @@ required_shell_files=(
   "$ZINIT_HOME/zinit.zsh"
   /opt/homebrew/opt/fzf/shell/completion.zsh
   /opt/homebrew/opt/fzf/shell/key-bindings.zsh
-  "$HOME/.config/zsh/secrets.zsh"
+
+  "$HOME/.config/zsh/exports.zsh"
+  "$HOME/.config/zsh/aliases.zsh"
+  "$HOME/.config/zsh/interactive.zsh"
+  "$HOME/.config/zsh/nvm.zsh"
 )
 for required_shell_file in "${required_shell_files[@]}"; do
   [[ -r "$required_shell_file" ]] || {
@@ -46,67 +52,16 @@ zinit snippet OMZP::sudo
 zinit snippet OMZP::aws
 zinit snippet OMZP::kubectl
 
-bindkey -v
-KEYTIMEOUT=10
-bindkey '^p' history-search-backward
-bindkey '^n' history-search-forward
-bindkey '^[w' kill-region
-bindkey '^A' beginning-of-line
-bindkey '^E' end-of-line
-bindkey '^K' kill-line
-bindkey '^U' backward-kill-line
+source "$HOME/.config/zsh/interactive.zsh"
 
-HISTSIZE=5000
-HISTFILE="$HOME/.zsh_history"
-SAVEHIST=$HISTSIZE
-setopt appendhistory
-setopt sharehistory
-setopt hist_ignore_space
-setopt hist_ignore_all_dups
-setopt hist_save_no_dups
-setopt hist_ignore_dups
-setopt hist_find_no_dups
+source "$HOME/.config/zsh/aliases.zsh"
 
-zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
-zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
-zstyle ':completion:*' menu no
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls -G $realpath'
-zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'ls -G $realpath'
+if [[ -r "$HOME/.config/zsh/secrets.zsh" ]]; then
+  source "$HOME/.config/zsh/secrets.zsh"
+fi
 
-alias ls='ls -G'
-alias vim='nvim'
-alias c='clear'
-alias python='python3'
-alias diary='nvim ~/Documents/diary.md'
-
-source "$HOME/.config/zsh/secrets.zsh"
-
-export NVM_DIR="$HOME/.nvm"
-load-nvm() {
-  [[ -s /opt/homebrew/opt/nvm/nvm.sh ]] || {
-    print -u2 'NVM is required but /opt/homebrew/opt/nvm/nvm.sh is missing'
-    return 1
-  }
-  [[ -s /opt/homebrew/opt/nvm/etc/bash_completion.d/nvm ]] || {
-    print -u2 'NVM completion is required but missing'
-    return 1
-  }
-  unset -f nvm node npm npx corepack load-nvm
-  source /opt/homebrew/opt/nvm/nvm.sh
-  source /opt/homebrew/opt/nvm/etc/bash_completion.d/nvm
-}
-nvm() { load-nvm || return; nvm "$@"; }
-node() { load-nvm || return; node "$@"; }
-npm() { load-nvm || return; npm "$@"; }
-npx() { load-nvm || return; npx "$@"; }
-corepack() { load-nvm || return; corepack "$@"; }
-
-export BUN_INSTALL="$HOME/.bun"
-
-export GOPATH="$HOME/go"
-export GOBIN="$GOPATH/bin"
-export PNPM_HOME="$HOME/Library/pnpm"
-export PATH="$BUN_INSTALL/bin:$HOME/.opencode/bin:$HOME/.local/bin:/usr/local/go/bin:$GOBIN:$PNPM_HOME/bin:$PATH"
+source "$HOME/.config/zsh/exports.zsh"
+source "$HOME/.config/zsh/nvm.zsh"
 
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 zinit light zsh-users/zsh-autosuggestions
