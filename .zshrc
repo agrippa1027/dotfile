@@ -50,7 +50,6 @@ zinit snippet OMZL::git.zsh
 zinit snippet OMZP::git
 zinit snippet OMZP::sudo
 zinit snippet OMZP::aws
-zinit snippet OMZP::kubectl
 
 source "$HOME/.config/zsh/interactive.zsh"
 
