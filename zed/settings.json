@@ -2,10 +2,11 @@
   // ============================================================
   //  APPEARANCE
   // ============================================================
+  "show_edit_predictions": true,
   "edit_predictions": {
     "mode": "eager",
     "allow_data_collection": "yes",
-    "provider": "zed",
+    "provider": "copilot",
   },
   "ui_font_family": "JetBrains Mono",
   // "ui_font_family": "Comic Code Ligatures",
@@ -16,10 +17,12 @@
     "enabled": true,
   },
   "cli_default_open_behavior": "existing_window",
+  // The daily log opens its folder through macOS to avoid focusing another Zed window.
+  "default_open_behavior": "new_window",
   "proxy": "",
   "theme": {
     "mode": "dark",
-    "light": "Hubbamax",
+    "light": "Gruvbox Light Soft",
     "dark": "Hubbamax",
   },
   "icon_theme": {
@@ -34,6 +37,7 @@
   "ui_font_size": 16,
   // "buffer_font_family": "Maple Mono NF",
   "buffer_font_family": "JetBrains Mono",
+  // "buffer_font_family": "Comic Code Ligatures",
   "buffer_font_fallbacks": ["Maple Mono NF"],
   "buffer_font_size": 16,
   "buffer_line_height": {
@@ -189,6 +193,7 @@
       "format_on_save": "on",
     },
     "Go": {
+      "show_edit_predictions": true,
       "formatter": "language_server",
       "format_on_save": "on",
       "language_servers": ["gopls"],

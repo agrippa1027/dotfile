@@ -10,7 +10,7 @@ inner.horizontal = 10
 inner.vertical = 10
 outer.left = 10
 outer.bottom = 10
-outer.top = 2
+outer.top = 10
 outer.right = 10
 
 [mode.main.binding]
@@ -68,6 +68,7 @@ ctrl-alt-shift-tab = 'focus-monitor --wrap-around prev'
 alt-t = 'layout floating tiling'
 alt-f = 'fullscreen'
 ctrl-alt-f = 'macos-native-fullscreen'
+ctrl-alt-m = 'exec-and-forget "$HOME/.config/aerospace/stremio.sh"'
 alt-s = 'exec-and-forget "$HOME/.config/aerospace/scratchpad.sh"'
 ctrl-alt-s = ['layout floating', 'move-node-to-workspace scratch']
 alt-equal = 'resize width +40'

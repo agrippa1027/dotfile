@@ -1,4 +1,5 @@
 alias ls='ls -G'
+alias v='nvim'
 alias vim='nvim'
 alias c='clear'
 alias python='python3'

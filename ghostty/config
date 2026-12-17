@@ -23,3 +23,6 @@ keybind = alt+shift+enter=text:\x1b[13;4u
 
 background-opacity = 1
 background-blur = false
+
+macos-icon = custom
+macos-custom-icon = /Users/afsalahamed/.config/ghostty/dock-ghost.icns
