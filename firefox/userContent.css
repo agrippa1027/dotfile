@@ -1,0 +1,272 @@
+/* Hubbamax for Boot.dev. Palette from zed-hubbamax/themes/hubbamax.json. */
+@-moz-document domain("boot.dev") {
+  :root {
+    color-scheme: dark !important;
+    --font-mono: "JetBrains Mono", "Maple Mono NF", monospace !important;
+    --font-sans: var(--font-mono) !important;
+    --background: #1c1c1c !important;
+    --surface-body: #1c1c1c !important;
+    --surface-editor: #1c1c1c !important;
+    --surface-nav: #181818 !important;
+    --surface-inset: #181818 !important;
+    --surface-deep: #161616 !important;
+    --surface-textured: var(--background) !important;
+    --card: #202020 !important;
+    --popover: #282828 !important;
+    --muted: #262626 !important;
+    --accent: #302a30 !important;
+    --foreground: #bcbcbc !important;
+    --foreground-strong: #dadada !important;
+    --muted-foreground: #8a9e9e !important;
+    --subtle-foreground: #9e9e9e !important;
+    --border: #3a3a3a !important;
+    --border-subtle: #303030 !important;
+    --divider: #303030 !important;
+    --input: #6c6c6c !important;
+    --ring: #5f87af !important;
+    --selection: #af87af47 !important;
+    --selection-foreground: #dadada !important;
+
+    --primary: #d7af87 !important;
+    --primary-hover: #ffaf5f !important;
+    --primary-ink: var(--primary) !important;
+    --brand-accent: var(--primary) !important;
+    --secondary: #bcbcbc !important;
+    --info: #5fafd7 !important;
+    --success: #5faf5f !important;
+    --warning: #d7af87 !important;
+    --destructive: #e37d78 !important;
+    --primary-foreground: #181818 !important;
+    --secondary-foreground: #181818 !important;
+    --success-foreground: #181818 !important;
+    --warning-foreground: #181818 !important;
+    --info-foreground: #181818 !important;
+    --destructive-foreground: #181818 !important;
+    --nav-active-foreground: #87afaf !important;
+    --nav-decoration: #87afaf !important;
+    --nav-decoration-edge: #649292 !important;
+    --nav-decoration-border: #537979 !important;
+    --progress-track: #303030 !important;
+    --progress-fill-blue: #5f87af !important;
+    --progress-orb-pending: #87afaf !important;
+    --progress-fill-red: #c97878 !important;
+
+    /* Utilities used by lesson panels and tooltips. */
+    --color-gray-100: #dadada !important;
+    --color-gray-200: #bcbcbc !important;
+    --color-gray-250: #bcbcbc !important;
+    --color-gray-300: #acb6b6 !important;
+    --color-gray-350: #8a9e9e !important;
+    --color-gray-400: #9e9e9e !important;
+    --color-gray-500: #767676 !important;
+    --color-gray-600: #3a3a3a !important;
+    --color-gray-700: #303030 !important;
+    --color-gray-750: #282828 !important;
+    --color-gray-800: #262626 !important;
+    --color-gray-850: #202020 !important;
+    --color-gray-900: #1c1c1c !important;
+    --color-gray-950: #181818 !important;
+    --color-gray-975: #161616 !important;
+
+    --syntax-identifier: #bcbcbc !important;
+    --syntax-comment: #888888 !important;
+    --syntax-string: #5faf5f !important;
+    --syntax-number: #d75f87 !important;
+    --syntax-keyword: #af87af !important;
+    --syntax-control: #af87af !important;
+    --syntax-bracket: #9e9e9e !important;
+    --syntax-function: #87afaf !important;
+    --syntax-type: #5f87af !important;
+    --syntax-tag-punctuation: #9e9e9e !important;
+    --syntax-punctuation: #9e9e9e !important;
+    --syntax-escape: #d787d7 !important;
+    --syntax-regexp: #d787d7 !important;
+    --syntax-inserted: #5faf5f !important;
+    --syntax-deleted: #d07c7c !important;
+    --syntax-invalid: #e37d78 !important;
+  }
+
+  body, .font-style-normal, .arcuata, h1, h2, h3, h4, h5, h6,
+  button, input, textarea, select, code, kbd, pre, samp, .cm-scroller {
+    font-family: var(--font-mono) !important;
+  }
+  body { background-color: var(--background) !important; color: var(--foreground) !important; }
+  .viewer :is(h1, h2, h3, h4) { color: var(--primary) !important; }
+  .viewer a, .textlink { color: var(--info) !important; }
+  .viewer :not(pre) > code { color: #87afaf !important; background-color: var(--muted) !important; }
+  .bg-image-blue, .bg-image-blue-fixed, .bg-image-blue-gray, .bg-image-black, .bg-image-blue\! {
+    background: var(--background) !important;
+  }
+  .top-nav, .course-top-nav, .top-nav-submenu { background: var(--surface-nav) !important; }
+  .ui-button, .ui-hero-button {
+    background: var(--primary) !important;
+    color: var(--primary-foreground) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .ui-button[data-variant="secondary"] { background: var(--secondary) !important; }
+  .ui-button[data-variant="destructive"] { background: var(--destructive) !important; }
+  .ui-button[data-variant="outline"] {
+    background: var(--card) !important;
+    color: var(--foreground) !important;
+    border-color: var(--input) !important;
+  }
+  :is(.ui-button, .ui-hero-button):not(:disabled):hover {
+    filter: brightness(1.12);
+    border-color: var(--ring) !important;
+  }
+  .ui-button:disabled { opacity: .65 !important; }
+
+  .dv-dockview {
+    --dv-group-view-background-color: var(--background) !important;
+    --dv-tabs-and-actions-container-background-color: #181818 !important;
+    --dv-activegroup-visiblepanel-tab-background-color: #302a30 !important;
+    --dv-inactivegroup-visiblepanel-tab-background-color: #262626 !important;
+    --dv-activegroup-hiddenpanel-tab-background-color: #181818 !important;
+    --dv-inactivegroup-hiddenpanel-tab-background-color: #181818 !important;
+    --dv-activegroup-visiblepanel-tab-color: #87afaf !important;
+    --dv-inactivegroup-visiblepanel-tab-color: var(--foreground) !important;
+    --dv-activegroup-hiddenpanel-tab-color: var(--muted-foreground) !important;
+    --dv-inactivegroup-hiddenpanel-tab-color: var(--muted-foreground) !important;
+    --dv-tab-divider-color: var(--divider) !important;
+    --dv-separator-border: var(--border) !important;
+  }
+
+  /* Shiki stores each example token's dark color in an inline variable. */
+  pre.shiki {
+    color: var(--foreground) !important;
+    background: var(--surface-inset) !important;
+    border-inline-start: 2px solid var(--border) !important;
+    [style*="--shiki-dark"] { color: var(--shiki-dark) !important; }
+    [style*="#9cdcfe" i] { color: var(--syntax-identifier) !important; }
+    [style*="#569cd6" i], [style*="#c586c0" i] { color: var(--syntax-keyword) !important; }
+    [style*="#4ec9b0" i] { color: var(--syntax-type) !important; }
+    [style*="#dcdcaa" i] { color: var(--syntax-function) !important; }
+    [style*="#b5cea8" i] { color: var(--syntax-number) !important; }
+    [style*="#ce9178" i] { color: var(--syntax-string) !important; }
+    [style*="#d16969" i], [style*="#d7ba7d" i] { color: var(--syntax-escape) !important; }
+    [style*="#ffd700" i], [style*="#d4d4d4" i], [style*="#808080" i] {
+      color: var(--syntax-punctuation) !important;
+    }
+    [style*="#6a9955" i] { color: var(--syntax-comment) !important; font-style: italic !important; }
+  }
+
+  [data-editor-theme="app"] .cm-editor, .lesson-code-output {
+    background-color: var(--surface-editor) !important;
+    color: var(--foreground) !important;
+  }
+  .cm-editor { font-size: 16px !important; }
+  .cm-scroller { line-height: 1.6 !important; }
+  ::selection { background-color: var(--selection) !important; }
+  [data-editor-theme="app"] {
+    .cm-gutters { background: var(--surface-editor) !important; color: #6c6c6c !important; }
+    .cm-activeLine, .cm-activeLineGutter { background-color: #252225 !important; }
+    .cm-activeLineGutter { color: #dadada !important; }
+    .cm-content { caret-color: #dadada !important; }
+    .cm-cursor, .cm-dropCursor { border-left-color: #dadada !important; }
+    .cm-selectionBackground { background-color: var(--selection) !important; }
+    .cm-selectionMatch { background-color: #87afaf26 !important; }
+    .cm-matchingBracket { background-color: #af87af33 !important; }
+    .cm-tooltip { background: var(--popover) !important; color: var(--foreground) !important; }
+  }
+
+  /* CodeMirror generates token classes. Limit these to the matching app theme. */
+  [data-editor-theme="app"] .cm-editor.ͼp .cm-line {
+    .ͼq, .ͼr { color: var(--syntax-keyword) !important; }
+    .ͼs, .ͼt { color: var(--syntax-identifier) !important; }
+    .ͼu { color: var(--syntax-type) !important; }
+    .ͼv, .ͼy, .ͼ11 { color: var(--syntax-punctuation) !important; }
+    .ͼw { color: var(--syntax-function) !important; }
+    .ͼx { color: var(--syntax-number) !important; }
+    .ͼz { color: var(--syntax-regexp) !important; }
+    .ͼ10 { color: var(--syntax-string) !important; }
+    .ͼ15, .ͼ16 { color: var(--syntax-comment) !important; font-style: italic !important; }
+    .ͼ17 { color: var(--syntax-invalid) !important; }
+  }
+
+  .lesson-code-output {
+    --output-ansi-default: #bcbcbc !important;
+    --output-ansi-background: #1c1c1c !important;
+    --output-ansi-red: #c97878 !important;
+    --output-ansi-green: #5faf5f !important;
+    --output-ansi-yellow: #af875f !important;
+    --output-ansi-blue: #5f87af !important;
+    --output-ansi-magenta: #af87af !important;
+    --output-ansi-cyan: #649292 !important;
+    --output-ansi-white: #9e9e9e !important;
+    --output-ansi-gray: #888888 !important;
+  }
+}
+
+/* Hubbamax • Keep Firefox Home's wallpaper and square its edit control. */
+@-moz-document url-prefix("about:newtab"), url-prefix("about:home"), url-prefix("resource://newtab/") {
+  .open-customization-button {
+    --button-border-radius: 0px !important;
+    --border-radius-circle: 0px !important;
+    --button-background-color-primary: #1c1c1c !important;
+    --button-text-color-primary: #87afaf !important;
+    --button-background-color-primary-hover: #87afaf !important;
+    --button-text-color-primary-hover: #1c1c1c !important;
+    --button-border-color-primary: #87afaf !important;
+  }
+  .personalize-button, .open-customization-button::part(button) {
+    border-radius: 0 !important;
+    background-color: #1c1c1c !important;
+    color: #87afaf !important;
+    box-shadow: inset 0 0 0 1px #87afaf !important;
+  }
+  .personalize-button:hover, .open-customization-button:hover::part(button) {
+    background-color: #87afaf !important;
+    color: #1c1c1c !important;
+  }
+}
+
+/* Firefox's own manager pages only. Keep site fonts and the New Tab artwork. */
+@-moz-document url-prefix("about:preferences"), url-prefix("about:addons"),
+               url-prefix("about:profiles"), url-prefix("about:downloads"),
+               url-prefix("about:firefoxview"), url-prefix("about:processes"),
+               url("chrome://mozapps/content/extensions/aboutaddons.html") {
+  @media (prefers-color-scheme: dark) and (forced-colors: none) {
+    :root {
+      --background-color-canvas: #1c1c1c !important;
+      --background-color-box: #262626 !important;
+      --background-color-box-info: #303030 !important;
+      --background-color-box-hover: #303030 !important;
+      --card-background-color: #262626 !important;
+      --card-border-color: #3a3a3a !important;
+      --card-border-radius: 0px !important;
+      --input-search-border-radius: 0px !important;
+      --input-border-radius: 0px !important;
+      --button-border-radius: 0px !important;
+      --popup-border-radius: 0px !important;
+      --border-radius-small: 0px !important;
+      --border-radius-medium: 0px !important;
+      --border-radius-large: 0px !important;
+      --border-radius-xlarge: 0px !important;
+      --text-color: #dadada !important;
+      --text-color-deemphasized: #bcbcbc !important;
+      --color-accent-primary: #87afaf !important;
+      --color-accent-primary-hover: #a1c5c5 !important;
+      --color-accent-primary-active: #8bbaba !important;
+      --button-text-color-primary: #1c1c1c !important;
+      --link-color: #87afaf !important;
+      --link-color-hover: #a1c5c5 !important;
+      --focus-outline-color: #87afaf !important;
+      --in-content-page-background: #1c1c1c !important;
+      --in-content-page-color: #dadada !important;
+      background-color: #1c1c1c !important;
+      color: #dadada !important;
+    }
+    :root, body, button, input, select, textarea, moz-button, .category-name {
+      font-family: "JetBrains Mono", monospace !important;
+    }
+    #categories, moz-page-nav, moz-page-nav-button, moz-input-search, .category {
+      --border-radius-circle: 0px !important;
+      --button-border-radius: 0px !important;
+    }
+    .category, #categories > *, input[type="search"] {
+      border-radius: 0 !important;
+    }
+    ::selection { background-color: #87afaf !important; color: #1c1c1c !important; }
+  }
+}

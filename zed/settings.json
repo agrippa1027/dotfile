@@ -48,7 +48,7 @@
   "vim_mode": true,
   "relative_line_numbers": "enabled",
   "vertical_scroll_margin": 8,
-  "cursor_blink": true,
+  "cursor_blink": false,
   "format_on_save": "off",
   "ensure_final_newline_on_save": false,
   "soft_wrap": "editor_width",
@@ -59,7 +59,7 @@
   },
 
   "cursor_animation": {
-    "enabled": true,
+    "enabled": false,
   },
 
   // ============================================================

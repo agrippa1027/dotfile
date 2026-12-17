@@ -1,26 +1,147 @@
-/* Static Hubbamax chrome, matching Ghostty and Zed. */
-:root {
-  --toolbar-bgcolor: #1c1c1c !important;
-  --toolbar-color: #bcbcbc !important;
-  --toolbar-field-background-color: #262626 !important;
-  --toolbar-field-color: #bcbcbc !important;
-  --toolbar-field-focus-background-color: #303030 !important;
-  --toolbar-field-focus-color: #bcbcbc !important;
-  --toolbar-field-focus-border-color: #87afaf !important;
-  --lwt-accent-color: #1c1c1c !important;
-  --lwt-text-color: #bcbcbc !important;
-  --lwt-tab-text: #bcbcbc !important;
-  --lwt-selected-tab-background-color: #303030 !important;
-  --tab-selected-bgcolor: #303030 !important;
-  --tab-selected-textcolor: #87afaf !important;
+/* Hubbamax • Firefox browser UI. Matches Ghostty's selection and Zed's surfaces. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --hub-base: #1c1c1c;
+    --hub-field: #262626;
+    --hub-raised: #303030;
+    --hub-edge: #3a3a3a;
+    --hub-text: #bcbcbc;
+    --hub-bright: #dadada;
+    --hub-accent: #87afaf;
+
+    --toolbox-background-color: var(--hub-base) !important;
+    --toolbox-text-color: var(--hub-text) !important;
+    --sidebar-border-color: var(--hub-edge) !important;
+    --sidebar-background-color: var(--hub-base) !important;
+    --sidebar-text-color: var(--hub-text) !important;
+    --tabpanel-background-color: var(--hub-base) !important;
+    --lwt-accent-color: var(--hub-base) !important;
+    --lwt-text-color: var(--hub-text) !important;
+    --toolbar-background-color: var(--hub-base) !important;
+    --toolbar-text-color: var(--hub-text) !important;
+    --toolbarbutton-icon-fill: var(--hub-text) !important;
+    --toolbarbutton-icon-fill-hover: var(--hub-accent) !important;
+    --chrome-content-separator-color: var(--hub-edge) !important;
+    --toolbar-field-background-color: var(--hub-field) !important;
+    --toolbar-field-background-color-focus: var(--hub-field) !important;
+    --toolbar-field-text-color: var(--hub-text) !important;
+    --toolbar-field-text-color-focus: var(--hub-bright) !important;
+    --toolbar-field-border-color: var(--hub-edge) !important;
+    --toolbar-field-border-color-focus: var(--hub-accent) !important;
+    --urlbarview-background-color-selected: var(--hub-accent) !important;
+    --urlbarview-text-color-selected: var(--hub-base) !important;
+    --urlbarview-background-color-hover: var(--hub-edge) !important;
+    --urlbarview-text-color-action: var(--hub-accent) !important;
+    --tab-background-color-selected: var(--hub-raised) !important;
+    --tab-border-color-selected: var(--hub-edge) !important;
+    --tab-text-color-selected: var(--hub-bright) !important;
+    --tab-text-color: var(--hub-text) !important;
+    --tab-border-radius: 0px !important;
+    --toolbarbutton-border-radius: 0px !important;
+    --button-border-radius: 0px !important;
+    --urlbar-border-radius: 0px !important;
+    --urlbarview-border-radius: 0px !important;
+    --urlbarview-row-border-radius: 0px !important;
+    --urlbar-inner-border-radius: 0px !important;
+    --panel-border-radius: 0px !important;
+    --panel-menuitem-border-radius: 0px !important;
+    --panel-background: var(--hub-field) !important;
+    --panel-color: var(--hub-text) !important;
+    --panel-border-color: var(--hub-edge) !important;
+  }
+
+  :root, toolbar, .tab-label, .urlbar-input, .urlbarView, panel {
+    font-family: "JetBrains Mono", monospace !important;
+    font-variant-ligatures: contextual;
+  }
+
+  /* Firefox adds extra rounding when joining the field and results. */
+  #urlbar, #searchbar {
+    --urlbar-background-border-radius: 0px !important;
+    --urlbar-background-border-top-radius-open: 0px !important;
+    --urlbar-background-box-shadow-open: none !important;
+  }
+  .searchmode-switcher::part(button), .urlbarView-row, .urlbarView-button,
+  .tab-background, .tab-group-label, .toolbarbutton-badge-stack,
+  #sidebar-box, #sidebar, .sidebar-splitter, #sidebar-launcher-splitter {
+    border-radius: 0 !important;
+  }
+
+  /* Vertical tabs live outside the top toolbar. */
+  .tab-background[selected] {
+    box-shadow: inset 0 -2px var(--hub-accent) !important;
+  }
+  #tabbrowser-tabs[orient="vertical"] .tab-background[selected] {
+    box-shadow: inset 2px 0 var(--hub-accent) !important;
+  }
+
+  :root::view-transition-image-pair(tabbrowser-tabbox) {
+    border-radius: 0 !important;
+  }
+
+  /* Keep the macOS scrollbar insets aligned with the square viewport. */
+  #tabbrowser-tabpanels .browserContainer {
+    --content-area-start-radius: 0px !important;
+    --content-scrollbar-inset-block: 0px !important;
+    --content-scrollbar-inset-inline-start: 0px !important;
+    --content-scrollbar-inset-inline-end: 0px !important;
+    border-radius: 0 !important;
+  }
 }
 
-:root,
-* {
-  font-family: "JetBrains Mono", monospace !important;
-  font-variant-ligatures: contextual;
-}
-
-.tab-background[selected] {
-  box-shadow: inset 0 -2px #87afaf !important;
+/* Hubbamax on Firefox's built-in Dark theme, including the expanded sidebar. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  @media (forced-colors: none) {
+    :root {
+      --toolbox-background-gradient: none !important;
+      --toolbox-background-image: none !important;
+      --toolbox-background-color-inactive: var(--hub-base) !important;
+      --toolbarbutton-background-color-hover: var(--hub-raised) !important;
+      --toolbarbutton-background-color-active: var(--hub-edge) !important;
+      --toolbarbutton-icon-fill-attention: var(--hub-accent) !important;
+      --button-background-color-ghost-hover: var(--hub-raised) !important;
+      --button-background-color-ghost-active: var(--hub-edge) !important;
+      --tab-background-color-hover: var(--hub-field) !important;
+      --tab-border-color-accent: none !important;
+      --tab-text-color-hover: var(--hub-bright) !important;
+      --urlbarview-text-color-secondary: #9e9e9e !important;
+      --urlbar-box-background-color: var(--hub-raised) !important;
+      --urlbar-box-background-color-hover: var(--hub-edge) !important;
+      --urlbar-box-background-color-active: #545454 !important;
+      --focus-outline-color: var(--hub-accent) !important;
+      --color-accent-primary: var(--hub-accent) !important;
+      --button-text-color-primary: var(--hub-base) !important;
+      --panel-background-color: var(--hub-field) !important;
+      --panel-text-color: var(--hub-text) !important;
+      --panel-footer-background-color: var(--hub-base) !important;
+      --panel-separator-color: var(--hub-edge) !important;
+      --popup-background-color: var(--hub-field) !important;
+      --popup-border-radius: 0px !important;
+      --popup-border-color: var(--hub-edge) !important;
+      --input-border-radius: 0px !important;
+    }
+    .tab-background[selected]:not([multiselected]) {
+      background: var(--hub-raised) !important;
+    }
+    #sidebar-launcher, #navigator-toolbox {
+      background-color: var(--hub-base) !important;
+    }
+    .urlbarView-row[selected] {
+      --urlbarview-text-color-secondary: var(--hub-base) !important;
+      --urlbarview-text-color-action: var(--hub-base) !important;
+    }
+    #appMenu-popup, #downloadsPanel, #unified-extensions-panel,
+    #widget-overflow, #PanelUI-bookmarks, #tab-preview-panel {
+      --panel-border-radius: 0px !important;
+      --panel-background-color: var(--hub-field) !important;
+      --panel-text-color: var(--hub-text) !important;
+    }
+    .subviewbutton, .panel-subview-body, .panel-header,
+    .panel-footer, .toolbarbutton-text, .urlbarView-row, findbar, findbar input {
+      font-family: "JetBrains Mono", monospace !important;
+    }
+    .subviewbutton, .findbar-textbox, .findbar-find-previous, .findbar-find-next {
+      border-radius: 0 !important;
+    }
+  }
 }

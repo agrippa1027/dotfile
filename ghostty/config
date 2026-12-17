@@ -5,7 +5,7 @@ adjust-cell-height = 16
 theme = hubbamax.ghostty
 shell-integration-features = no-cursor
 cursor-style = block
-cursor-style-blink = true
+cursor-style-blink = false
 
 window-decoration = none
 macos-titlebar-style = hidden
@@ -21,5 +21,5 @@ keybind = shift+enter=text:\x1b[13;2u
 keybind = alt+enter=text:\x1b[13;3u
 keybind = alt+shift+enter=text:\x1b[13;4u
 
-background-opacity = 0.98
+background-opacity = 1
 background-blur = false
