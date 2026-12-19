@@ -3,18 +3,16 @@ show_hidden = true
 
 [opener]
 edit = [
-  { run = '${EDITOR:-nvim} "$@"', desc = "$EDITOR", block = true, for = "unix" },
+  { run = "zed -e %s", desc = "Zed", orphan = true, for = "unix" },
 ]
 
 [plugin]
 prepend_previewers = [
   { mime = '', run = 'preview-epub' },
+  { mime = "application/pdf", run = "to-pdf-preview" },
 ]
 
 prepend_preloaders = [
   { mime = '', run = 'preview-epub' },
 ]
 
-[[plugin.prepend_previewers]]
-mime = "application/pdf"
-run = "to-pdf-preview"
