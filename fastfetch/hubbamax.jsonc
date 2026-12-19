@@ -1,0 +1,43 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  // A showcase-only preset. The rice-specific software entries describe
+  // the configured tools, rather than whichever app launched Fastfetch.
+  "logo": {
+    "type": "builtin",
+    "source": "macOS",
+    "padding": { "top": 0, "left": 1, "right": 4 },
+    "color": {
+      "1": "#5faf5f",
+      "2": "#d7af87",
+      "3": "#af875f",
+      "4": "#af5f5f",
+      "5": "#af87af",
+      "6": "#5f87af"
+    }
+  },
+  "display": {
+    "separator": "  ·  ",
+    "color": {
+      "keys": "#87afaf",
+      "separator": "#767676",
+      "output": "#bcbcbc"
+    }
+  },
+  "modules": [
+    "break",
+    "break",
+    { "type": "os", "key": "OS      ", "format": "{name} {version} ({arch})" },
+    { "type": "host", "key": "Mac     ", "format": "{name}" },
+    { "type": "cpu", "key": "Chip    ", "format": "{name} · {cores-physical} cores" },
+    { "type": "memory", "key": "Memory  ", "format": "{used} / {total}" },
+    "break",
+    { "type": "custom", "key": "WM      ", "format": "AeroSpace + JankyBorders" },
+    { "type": "custom", "key": "Terminal", "format": "Ghostty + tmux" },
+    { "type": "custom", "key": "Shell   ", "format": "Zsh + Starship" },
+    { "type": "custom", "key": "Editor  ", "format": "Zed + Neovim" },
+    { "type": "custom", "key": "Theme   ", "format": "Hubbamax" },
+    { "type": "custom", "key": "Font    ", "format": "JetBrains Mono" },
+    "break",
+    { "type": "colors", "symbol": "circle" }
+  ]
+}
