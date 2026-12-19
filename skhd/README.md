@@ -13,8 +13,8 @@ Both apps use macOS Accessibility permissions.
 | ⌘ ⇧ F | Finder |
 | ⌘ ⇧ E | Zed |
 | ⌘ ⌥ L | Open today's Log at the latest entry |
-| ⌘ ⇧ L | Append a timestamp to today's log and open it in a floating Zed window |
-| ⌘ ⌥ ⇧ L | Open a date's plan and to-do list |
+| ⌘ ⇧ L | Capture a timestamped entry in the floating Neovim window |
+| ⌘ ⌥ ⇧ L | Open the calendar and agenda in the same window |
 | ⌘ ⇧ N | Neovim terminal when installed, otherwise Zed |
 | ⌘ ⇧ A | ChatGPT website |
 | ⌃ ⌥ L | Lock the screen |
@@ -37,15 +37,32 @@ Both apps use macOS Accessibility permissions.
 | ⌥ ⇧ = / ⌥ ⇧ − | Grow / shrink window height |
 | ⌃ ⌥ ⇧ R | Reload the AeroSpace config |
 
-Each `~/Log/YYYY-MM-DD.md` file has **Plan**, **To-do**, and **Log** sections.
-Use Markdown checkboxes (`- [ ]` and `- [x]`) for tasks. To schedule a task,
-open its date and add it under **To-do**. Move unfinished tasks to another
-day's list when you want to carry them forward.
+## Daily Log
 
-⌘ ⌥ ⇧ L opens a calendar with today selected. Pick a day and press Return
-or click **Open** to jump to **To-do**. Click the month arrows to browse or
-**Today** to return to the current date. Press Escape to dismiss the calendar.
-⌘ ⌥ L opens today's **Log** without adding an entry, and ⌘ ⇧ L adds a local
-timestamp. All three shortcuts bring the floating Zed Log window to your
-current workspace. Save edits before logging an entry or opening a date in
-the planner so Zed can reload file changes from disk.
+One dated Markdown file in `~/Log` holds the day’s plan, tasks and log. Use **Plan** for time blocks such as `09:30–10:00 Review notes`, **To-do** for actions, and **Log** for timestamped notes about what happened. Schedule a task on the date you intend to do it. Earlier open tasks stay visible in today’s agenda, so you can finish them in place.
+
+- **⌘ ⇧ L** starts a timestamped draft ready to type. An untouched draft creates no entry.
+- **⌘ ⌥ L** opens today at the latest entry in normal mode.
+- **⌘ ⌥ ⇧ L** opens the calendar, selected day, unfinished work from prior dates, and the next seven days. Dates with a dot have a plan or open task.
+- **Esc** returns to normal mode and keeps the log open. Press **q** in normal mode or **⌘ W** in the popup to save and dismiss it. **Ctrl-S** saves in place. **Ctrl-G** saves and returns to the agenda for that day. **Ctrl-C** leaves insert mode for normal Vim editing. Inside a note, Space toggles a checkbox in normal mode.
+- The editor checks for changes on disk before writing. If a save conflicts, the draft stays open. Use `:SaveCopy` in normal mode to save a separate draft for comparison.
+
+### Calendar and agenda
+
+| Key | Action |
+| --- | --- |
+| Arrow keys or h/j/k/l | Move by day or week |
+| [ or ] | Previous or next month |
+| t / g | Today / jump to YYYY-MM-DD, tomorrow or a weekday |
+| Enter or a | Add a task on the selected date. Return continues the checklist. |
+| p / o | Add a plan line / open the daily file |
+| Tab | Switch between dates and agenda rows |
+| j / k or ↓ / ↑ | Select the next or previous agenda row |
+| Space / Enter on a row | Toggle its checkbox / open the source line |
+| r | Refresh from disk |
+
+Click a date to select it, double-click to add a task, or click a checkbox to change it. Only YYYY-MM-DD.md files feed the agenda. Older timestamps and other Markdown files, including TODO.md, stay in their original locations. Calendar entries are local notes and do not schedule notifications.
+
+The Neovim plugin lives in `~/dev/daily-log.nvim`. LazyVim loads it on demand with `:Log`, `:Today`, `:Agenda`, `:LogTodo` and `:LogPlan`. Press **q** in normal mode to save and return to your previous buffer. In the Mac popup, ⌘ W also saves and hides the dedicated terminal.
+
+The launcher uses the same Lua plugin in a dedicated, floating Ghostty window with AeroSpace. It uses one macOS helper compiled from `log-hide.m` to hide the log for quick recall. After five minutes hidden, the editor and its terminal exit. Your ordinary Neovim and Ghostty shortcuts use their usual settings.

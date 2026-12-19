@@ -1,95 +1,68 @@
-#!/usr/bin/env bash
-# Open a daily plan or timestamped entry in the floating Zed Log workspace.
+#!/bin/bash
+# A dedicated Neovim process owns the floating window and its draft.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+base=$(cd "$(dirname "$0")" && pwd)
+notes=${LOG_DIR:-"$HOME/Log"}
+mode=capture
+case "${1:-}" in
+  --open-log) mode=latest ;;
+  --open-day) mode=agenda; [[ -z ${2:-} ]] || mode=todo ;;
+  "") ;;
+  *) echo 'Usage: log.sh [--open-log | --open-day [DATE]]' >&2; exit 2 ;;
+esac
+day=${2:-today}
+if [[ ! $day =~ ^[a-zA-Z0-9-]+$ ]]; then
+  echo 'Use YYYY-MM-DD, today, tomorrow or a weekday.' >&2
+  exit 2
+fi
 
-log_dir="${LOG_DIR:-$HOME/Log}"
-zed_bin="${ZED_BIN:-/usr/local/bin/zed}"
-aerospace="${AEROSPACE_BIN:-/opt/homebrew/bin/aerospace}"
-script_dir=${BASH_SOURCE[0]%/*}
-window_format='%{window-id} %{window-title} %{workspace} %{window-layout}'
-
-select_log_window() {
-  jq -r 'first(.[] | select(."window-title" | test("^Log( —|$)")) |
-    [."window-id", .workspace, ."window-layout"] | @tsv) // empty'
-}
-
-bring_log_window_here() {
-  local id window_workspace window_layout
-  IFS=$'\t' read -r id window_workspace window_layout <<< "$1"
-  if [[ "$window_layout" != floating ]]; then
-    "$aerospace" layout --window-id "$id" floating
+# Private path per notes directory. Repeated shortcuts reuse the same editor.
+runtime="${TMPDIR:-/tmp}/daily-log-$UID"
+mkdir -p -m 700 "$runtime"
+[[ -O "$runtime" && ! -L "$runtime" ]] || exit 1
+chmod 700 "$runtime"
+# The same short-lived helper handles initial placement, recall and dismissal.
+helper="$runtime/hide"
+if [[ ! -x "$helper" || "$base/log-hide.m" -nt "$helper" ]]; then
+  if /usr/bin/clang -fobjc-arc -Os -framework AppKit -framework ApplicationServices \
+     "$base/log-hide.m" -o "$helper.$$"; then
+    mv "$helper.$$" "$helper"
   fi
-  if [[ "$window_workspace" == "$workspace" ]]; then
-    "$aerospace" focus --window-id "$id"
-  else
-    "$aerospace" move-node-to-workspace --window-id "$id" --focus-follows-window -- "$workspace"
-  fi
-}
-
-# Ignore overlapping key repeats while the window is opening.
-lock_dir="${TMPDIR:-/tmp}/zed-log-$UID.lock"
-mkdir -m 700 "$lock_dir" 2>/dev/null || exit 0
-cleanup() {
-  if [[ -n ${picker_pid:-} ]]; then
-    kill "$picker_pid" 2>/dev/null || true
-    wait "$picker_pid" 2>/dev/null || true
-  fi
-  if [[ -p ${selection:-} ]]; then
-    unlink "$selection"
-  fi
-  rmdir "$lock_dir"
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-
-log_window() {
-  "$aerospace" list-windows --monitor all --app-bundle-id dev.zed.Zed --json \
-    --format "$window_format" | select_log_window
-}
-
-if [[ ${1:-} == --open-day ]]; then
-  workspace=$("$aerospace" list-workspaces --focused)
-  if [[ $# == 1 ]]; then
-    selection="$lock_dir/selected-date"
-    mkfifo "$selection"
-    /usr/bin/osascript -l JavaScript "$script_dir/pick-log-date.js" "$script_dir/log-calendar.html" > "$selection" &
-    picker_pid=$!
-    # Read the selected date while the picker still owns application focus.
-    if ! IFS= read -r selected_day < "$selection"; then
-      status=0
-      wait "$picker_pid" || status=$?
-      picker_pid=
-      exit "$status"
+fi
+screen_format='%{monitor-appkit-nsscreen-screens-id}'
+key=$(cksum <<<"$notes")
+socket="$runtime/${key%% *}.sock"
+if [[ -S "$socket" ]]; then
+  if pid=$(nvim --server "$socket" --remote-expr "v:lua.daily_log_open('$mode','$day')" 2>&1) && [[ $pid =~ ^[0-9]+$ ]]; then
+    # AeroSpace restores the hidden app when focusing it by window ID.
+    state=$(aerospace eval -- "list-monitors --focused --format '$screen_format' && list-workspaces --focused && list-windows --monitor all --pid $pid --format '%{window-id} %{workspace} %{window-title}'")
+    screen=${state%%$'\n'*}
+    state=${state#*$'\n'}
+    workspace=${state%%$'\n'*}
+    read -r window_id previous title <<< "${state#*$'\n'}"
+    [[ "$window_id" =~ ^[0-9]+$ && "$title" == 'Daily Log' ]] || exit 1
+    if [[ "$workspace" != "$previous" ]]; then
+      aerospace move-node-to-workspace --window-id "$window_id" --focus-follows-window -- "$workspace"
+    else
+      aerospace focus --window-id "$window_id"
     fi
-    set -- --open-day "$selected_day"
-  fi
-  entry=$(python3 "$script_dir/log-day.py" "$log_dir" "$@")
-  window=$(log_window)
-else
-  # Read the destination and existing Log window in one AeroSpace request.
-  state=$("$aerospace" eval -- "list-workspaces --focused && list-windows --monitor all --app-bundle-id dev.zed.Zed --json --format '$window_format'")
-  workspace=${state%%$'\n'*}
-  window=$(select_log_window <<< "${state#*$'\n'}")
-  entry=$(python3 "$script_dir/log-day.py" "$log_dir" "$@")
-fi
-
-if [[ -z "$window" ]]; then
-  # Open the project and file together without activating another Zed window.
-  file=${entry%:*:*}
-  /usr/bin/open -g -b dev.zed.Zed "${file%/*}" "$file"
-  for ((attempt = 0; attempt < 100; attempt++)); do
-    window=$(log_window)
-    [[ -n "$window" ]] && break
-    sleep 0.05
-  done
-  if [[ -z "$window" ]]; then
-    printf 'Daily file saved at %s, but the Zed Log window was not found.\n' "$file" >&2
-    exit 1
+    "$helper" "$pid" center "$screen" || true
+    exit 0
   fi
 fi
-
-# --add uses the focused window and keeps Log as the project root.
-bring_log_window_here "$window"
-"$zed_bin" -a "$entry"
+# Stop duplicate launches between open(1) and Neovim's first frame.
+if ! mkdir "$socket.opening" 2>/dev/null; then
+  [[ $(( $(date +%s) - $(stat -f %m "$socket.opening") )) -ge 5 ]] || exit 0
+  rmdir "$socket.opening" && mkdir "$socket.opening" || exit 0
+fi
+screen=$(aerospace list-monitors --focused --format "$screen_format" || true)
+position=()
+if [[ -x "$helper" ]] && read -r left top < <("$helper" offset "${screen:-0}"); then
+  position=("--window-position-x=$left" "--window-position-y=$top")
+fi
+exec /usr/bin/open -na Ghostty --args --title="Daily Log" --initial-window=true --window-save-state=never --quit-after-last-window-closed=true \
+  ${position[@]+"${position[@]}"} --window-width=96 --window-height=28 --font-size=15 --working-directory="$HOME" \
+  --abnormal-command-exit-runtime=0 --shell-integration=none --keybind=super+w=csi:24~ \
+  -e /usr/bin/env "LOG_DIR=$notes" "LOG_MODE=$mode" "LOG_DAY=$day" "LOG_SOCKET=$socket" "LOG_HIDE=$runtime/hide" \
+  /opt/homebrew/bin/nvim -n -i NONE --noplugin --listen "$socket" -u "$base/log.lua"

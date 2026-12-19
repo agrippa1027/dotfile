@@ -10,7 +10,7 @@ inner.horizontal = 10
 inner.vertical = 10
 outer.left = 10
 outer.bottom = 10
-outer.top = 10
+outer.top = 5
 outer.right = 10
 
 [mode.main.binding]
@@ -81,6 +81,11 @@ ctrl-alt-shift-r = 'reload-config'
 [[on-window-detected]]
 if.app-id = 'dev.zed.Zed'
 if.window-title-regex-substring = '^Log( —|$)'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+if.window-title-regex-substring = '^Daily Log$'
 run = 'layout floating'
 
 [[on-window-detected]]
