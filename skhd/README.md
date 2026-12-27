@@ -39,7 +39,9 @@ Both apps use macOS Accessibility permissions.
 
 ## Daily Log
 
-One dated Markdown file in `~/Log` holds the day’s plan, tasks and log. Use **Plan** for time blocks such as `09:30–10:00 Review notes`, **To-do** for actions, and **Log** for timestamped notes about what happened. Schedule a task on the date you intend to do it. Earlier open tasks stay visible in today’s agenda, so you can finish them in place.
+Open **⌘ ⌥ ⇧ L** and press **+** to create a project by name. Press **P** to pick a journal with the arrow keys and **Enter**. All three shortcuts remember your selection across launches. Press **s** from a project agenda to return to the global journal. While editing, **Ctrl-P** saves the current note and opens the project list.
+
+The global journal lives in `~/Log`, with separate journals under `~/Log/projects/`. Each dated Markdown file holds the day’s plan, tasks and log. Use **Plan** for time blocks such as `09:30–10:00 Review notes`, **To-do** for actions, and **Log** for timestamped notes about what happened. Schedule a task on the date you intend to do it. Earlier open tasks stay visible in today’s agenda, so you can finish them in place.
 
 - **⌘ ⇧ L** starts a timestamped draft ready to type. An untouched draft creates no entry.
 - **⌘ ⌥ L** opens today at the latest entry in normal mode.
@@ -56,6 +58,9 @@ One dated Markdown file in `~/Log` holds the day’s plan, tasks and log. Use **
 | t / g | Today / jump to YYYY-MM-DD, tomorrow or a weekday |
 | Enter or a | Add a task on the selected date. Return continues the checklist. |
 | p / o | Add a plan line / open the daily file |
+| L / H | Write a log for the selected date / jump to recent entries |
+| P / + | Choose a journal / create a named project |
+| ? / Esc | Show shortcuts / go back |
 | Tab | Switch between dates and agenda rows |
 | j / k or ↓ / ↑ | Select the next or previous agenda row |
 | Space / Enter on a row | Toggle its checkbox / open the source line |
@@ -63,6 +68,6 @@ One dated Markdown file in `~/Log` holds the day’s plan, tasks and log. Use **
 
 Click a date to select it, double-click to add a task, or click a checkbox to change it. Only YYYY-MM-DD.md files feed the agenda. Older timestamps and other Markdown files, including TODO.md, stay in their original locations. Calendar entries are local notes and do not schedule notifications.
 
-The Neovim plugin lives in `~/dev/daily-log.nvim`. LazyVim loads it on demand with `:Log`, `:Today`, `:Agenda`, `:LogTodo` and `:LogPlan`. Press **q** in normal mode to save and return to your previous buffer. In the Mac popup, ⌘ W also saves and hides the dedicated terminal.
+The Neovim plugin lives in `~/dev/daily-log.nvim`. LazyVim loads it on demand with `:Agenda`, `:Log`, `:LogProjects` and the other [Daily Log commands](https://github.com/agrippa1027/daily-log.nvim#commands). Press **q** in normal mode to save and return to your previous buffer. In the Mac popup, ⌘ W also saves and hides the dedicated terminal.
 
-The launcher uses the same Lua plugin in a dedicated, floating Ghostty window with AeroSpace. It uses one macOS helper compiled from `log-hide.m` to hide the log for quick recall. After five minutes hidden, the editor and its terminal exit. Your ordinary Neovim and Ghostty shortcuts use their usual settings.
+The launcher uses the same Lua plugin in a dedicated, floating Ghostty window with AeroSpace. It loads Hubbamax directly and extends the sidebar background into the terminal padding. A macOS helper compiled from `log-hide.m` hides the log for quick recall. After five minutes hidden, the editor and its terminal exit. Your ordinary Neovim and Ghostty shortcuts use their usual settings.

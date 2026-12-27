@@ -2,6 +2,14 @@
 local api, uv = vim.api, vim.uv
 local socket = vim.env.LOG_SOCKET
 local expire, terminal
+-- The popup skips LazyVim. Load just its theme, with the same transparency.
+local theme = vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "hubbamax.nvim")
+if uv.fs_stat(vim.fs.joinpath(theme, "colors", "hubbamax.lua")) then
+  vim.opt.runtimepath:prepend(theme)
+  require("hubbamax.config").setup({ transparent_background = true })
+  vim.cmd.colorscheme("hubbamax")
+end
+
 vim.opt.runtimepath:prepend(vim.fn.expand("~/dev/daily-log.nvim"))
 local log = require("daily-log")
 
@@ -10,7 +18,10 @@ vim.opt.mouse = "a"
 vim.opt.shortmess:append("I")
 vim.opt.showmode = false
 vim.opt.ruler = false
+-- Keep the statusline at the bottom edge until a prompt is opened.
 vim.opt.laststatus = 2
+vim.opt.cmdheight = 0
+vim.opt.showcmd = false
 vim.opt.fillchars = { eob = " " }
 vim.opt.modeline = false
 vim.opt.autoread = false

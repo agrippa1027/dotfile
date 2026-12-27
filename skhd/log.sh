@@ -62,7 +62,7 @@ if [[ -x "$helper" ]] && read -r left top < <("$helper" offset "${screen:-0}"); 
   position=("--window-position-x=$left" "--window-position-y=$top")
 fi
 exec /usr/bin/open -na Ghostty --args --title="Daily Log" --initial-window=true --window-save-state=never --quit-after-last-window-closed=true \
-  ${position[@]+"${position[@]}"} --window-width=96 --window-height=28 --font-size=15 --working-directory="$HOME" \
+  ${position[@]+"${position[@]}"} --window-width=96 --window-height=28 --window-padding-color=extend-always --font-size=15 --working-directory="$HOME" \
   --abnormal-command-exit-runtime=0 --shell-integration=none --keybind=super+w=csi:24~ \
   -e /usr/bin/env "LOG_DIR=$notes" "LOG_MODE=$mode" "LOG_DAY=$day" "LOG_SOCKET=$socket" "LOG_HIDE=$runtime/hide" \
   /opt/homebrew/bin/nvim -n -i NONE --noplugin --listen "$socket" -u "$base/log.lua"
