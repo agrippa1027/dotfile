@@ -73,7 +73,12 @@ local function dismiss()
   end, 5 * 60 * 1000)
 end
 
-log.setup({ dir = vim.env.LOG_DIR or "~/Log", standalone = true, on_close = dismiss })
+log.setup({
+  dir = vim.env.LOG_DIR or "~/Log",
+  standalone = true,
+  close_key = "⌘W", -- log.sh sends F12 for this shortcut
+  on_close = dismiss,
+})
 
 function _G.daily_log_open(mode, day)
   -- Finish the previous insert session before entering the new draft.
