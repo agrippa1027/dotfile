@@ -1,8 +1,7 @@
 -- The Mac shortcuts run the plugin inside their own terminal.
 local api, uv = vim.api, vim.uv
 local socket = vim.env.LOG_SOCKET
-local helper = vim.env.LOG_HIDE
-local expire, terminal
+local terminal
 
 -- The popup skips LazyVim. Load just its theme, with the same transparency.
 local theme = vim.fs.joinpath(vim.fn.stdpath("data"), "lazy", "hubbamax.nvim")
@@ -44,46 +43,20 @@ local function find_terminal(pid, depth)
       find_terminal(tonumber(parent), depth + 1)
     end
   end
-  -- Without process access, dismiss falls back to quitting the editor.
+  -- A failed process lookup should never prevent editing.
   pcall(vim.system, cmd, { text = true }, vim.schedule_wrap(on_parent))
-end
-
-local function cancel_expiry()
-  if expire then
-    expire:stop()
-    expire:close()
-    expire = nil
-  end
-end
-
-local function dismiss()
-  if not terminal or vim.fn.executable(helper) ~= 1 then
-    vim.cmd("qa")
-    return
-  end
-  local result = vim.system({ helper, tostring(terminal) }):wait(1000)
-  if result.code ~= 0 then
-    vim.cmd("qa")
-    return
-  end
-  api.nvim_set_current_buf(api.nvim_create_buf(false, true))
-  vim.bo.bufhidden = "wipe"
-  vim.wo.statusline = " Daily Log"
-  cancel_expiry()
-  expire = vim.defer_fn(function()
-    vim.cmd("qa")
-  end, 5 * 60 * 1000)
 end
 
 log.setup({
   dir = vim.env.LOG_DIR or "~/Log",
   standalone = true,
   close_key = "⌘W", -- log.sh sends F12 for this shortcut
-  on_close = dismiss,
+  on_close = function()
+    vim.cmd("qa")
+  end,
 })
 
 function _G.daily_log_open(mode, day)
-  cancel_expiry()
   local open = vim.schedule_wrap(function()
     log.open(mode, day)
   end)
@@ -97,15 +70,6 @@ function _G.daily_log_open(mode, day)
   return terminal or 0
 end
 
-api.nvim_create_autocmd("VimLeavePre", {
-  once = true,
-  callback = function()
-    if terminal and vim.fn.executable(helper) == 1 then
-      vim.fn.jobstart({ helper, tostring(terminal), "finish" }, { detach = true })
-    end
-  end,
-})
-
 api.nvim_create_autocmd("VimEnter", {
   once = true,
   callback = function()
@@ -116,9 +80,7 @@ api.nvim_create_autocmd("VimEnter", {
     end
     if socket then
       uv.fs_rmdir(socket .. ".opening")
-      if helper and vim.fn.executable(helper) == 1 then
-        find_terminal(uv.os_getppid(), 1)
-      end
+      find_terminal(uv.os_getppid(), 1)
     end
   end,
 })
