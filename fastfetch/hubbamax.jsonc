@@ -36,8 +36,8 @@
     { "type": "custom", "key": "Shell   ", "format": "Zsh + Starship" },
     { "type": "custom", "key": "Editor  ", "format": "Zed + Neovim" },
     { "type": "custom", "key": "Theme   ", "format": "Hubbamax" },
-    { "type": "custom", "key": "Font    ", "format": "JetBrains Mono" },
+    { "type": "custom", "key": "Font    ", "format": "Maple Mono NF" },
     "break",
-    { "type": "colors", "symbol": "circle" }
+    { "type": "colors", "symbol": "square" }
   ]
 }

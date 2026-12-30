@@ -1,0 +1,92 @@
+diff --git a/Sources/AppBundle/tree/MacWindow.swift b/Sources/AppBundle/tree/MacWindow.swift
+index 640f2f5c01e358583fc3f349d9bef7203f8baf92..654495218fa8cf5cea7f24e480c980aa9665cfa0 100644
+--- a/Sources/AppBundle/tree/MacWindow.swift
++++ b/Sources/AppBundle/tree/MacWindow.swift
+@@ -245,7 +245,9 @@ private func unbindAndGetBindingDataForNewWindow(_ windowId: OpaqueWindowId, _ m
+ // The function is private because it's unsafe. It leaves the window in unbound state
+ @MainActor
+ private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
+-    window?.unbindFromParent() // It's important to unbind to get correct data from below
++    // Restoration can release the previous root before retiling windows absent
++    // from the snapshot. Their weak parent is already nil in that case.
++    if let window, window.isBound { window.unbindFromParent() }
+     if let (tilingParent, index) = workspace.mostRecentWindowRecursive?.nearestAliveTilingParent() {
+         return BindingData(parent: tilingParent, adaptiveWeight: WEIGHT_AUTO, index: index + 1)
+     } else {
+diff --git a/Sources/AppBundle/util/accessibility.swift b/Sources/AppBundle/util/accessibility.swift
+index e047e5a6c438e669c60749c43d23b85333c6e140..4521dc015386971e1b18e2796324e4047d798021 100644
+--- a/Sources/AppBundle/util/accessibility.swift
++++ b/Sources/AppBundle/util/accessibility.swift
+@@ -6,6 +6,12 @@ import PrivateApi
+ func waitForAccessibilityPermission_nonCancellable() async {
+     let promptOptions = axTrustedCheckOptions(prompt: true)
+     let pollOptions = axTrustedCheckOptions(prompt: false)
++    // Keep the system grant intact. A user can always request another prompt from the menu.
++    let key = "lastAccessibilityPromptVersion"
++    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
++    if let version, UserDefaults.standard.string(forKey: key) == version {
++        TrayMenuModel.shared.axPermissionStatus = .waiting
++    }
+     while true {
+         let prompt = TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt
+         if AXIsProcessTrustedWithOptions(prompt ? promptOptions : pollOptions) {
+@@ -13,7 +19,7 @@ func waitForAccessibilityPermission_nonCancellable() async {
+             break
+         }
+         if prompt {
+-            await resetAccessibility() // Because macOS doesn't reset it for us when the app signature changes...
++            if let version { UserDefaults.standard.set(version, forKey: key) }
+             if #available(macOS 27.3, *) { // macOS 27.3 doesn't show the prompt itself anymore...
+                 showAccessibilityPermissionPrompt()
+             }
+@@ -65,17 +71,6 @@ private func axTrustedCheckOptions(prompt: Bool) -> CFDictionary {
+     return options as CFDictionary
+ }
+ 
+-private func resetAccessibility() async {
+-    await withCheckedContinuation { cont in
+-        let th = Thread {
+-            let proc = try? Process.run(URL(filePath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", aeroSpaceAppId])
+-            proc?.waitUntilExit()
+-            cont.resume()
+-        }
+-        th.start()
+-    }
+-}
+-
+ protocol ReadableAttr: Sendable {
+     associatedtype T
+     var getter: @Sendable (AnyObject) -> T? { get }
+diff --git a/Sources/AppBundleTests/tree/PersistedWorldTest.swift b/Sources/AppBundleTests/tree/PersistedWorldTest.swift
+index 69f6f6aed8def7c3275bf630c81d0550f7d7508b..434e1c54e644dfa34ab6caaaaef2ee089510900e 100644
+--- a/Sources/AppBundleTests/tree/PersistedWorldTest.swift
++++ b/Sources/AppBundleTests/tree/PersistedWorldTest.swift
+@@ -55,6 +55,28 @@ struct PersistedWorldTest {
+         assertEquals(b.layoutDescription, expectedB)
+     }
+ 
++    @Test func testRestoreRetilesNewWindowsInAnExistingWorkspace() async throws {
++        let workspace = Workspace.getOrCreate(byName: "a")
++        let saved = PersistedWorld(isDie: false)
++        let first = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
++        let second = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
++
++        try await saved.restore()
++
++        assertEquals(first.nodeWorkspace, workspace)
++        assertEquals(second.nodeWorkspace, workspace)
++        assertEquals(workspace.rootTilingContainer.allLeafWindowsRecursive.count, 2)
++    }
++
++    @Test func testRetileWindowAfterItsParentWasReleased() async throws {
++        let workspace = Workspace.getOrCreate(byName: "a")
++        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
++        window.unbindFromParent()
++        _ = try await window.relayoutWindow(on: workspace, .cancellable, forceTile: true)
++        assertEquals(window.nodeWorkspace, workspace)
++        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
++    }
++
+     @Test func testRestoreSkipsMissingWindowsAndKeepsUnknownWindows() async throws {
+         let a = Workspace.getOrCreate(byName: "a").apply {
+             $0.rootTilingContainer.apply {

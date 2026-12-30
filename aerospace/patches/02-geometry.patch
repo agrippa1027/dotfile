@@ -1,0 +1,179 @@
+diff --git a/Sources/AppBundle/GlobalObserver.swift b/Sources/AppBundle/GlobalObserver.swift
+index 1c5eafe6dc829ff046f6b70c0f853fbce9992315..0f4805c7bc28374f87433091c3ca6d2bb5390e26 100644
+--- a/Sources/AppBundle/GlobalObserver.swift
++++ b/Sources/AppBundle/GlobalObserver.swift
+@@ -53,6 +53,10 @@ enum GlobalObserver {
+         nc.addObserver(forName: NSWorkspace.didUnhideApplicationNotification, object: nil, queue: .main, using: onNotif)
+         nc.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: onNotif)
+         nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main, using: onNotif)
++        nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main, using: onNotif)
++        NotificationCenter.default.addObserver(
++            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: onNotif,
++        )
+ 
+         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
+             guard let token: RunSessionGuard = .isServerEnabled else { return }
+diff --git a/Sources/AppBundle/layout/refresh.swift b/Sources/AppBundle/layout/refresh.swift
+index 8d87cb27c258eeb21ff7555a7c244ccd9783f348..56994d02693c11e79ee10190d7847ac106322a01 100644
+--- a/Sources/AppBundle/layout/refresh.swift
++++ b/Sources/AppBundle/layout/refresh.swift
+@@ -42,7 +42,6 @@ func runHeavyCompleteRefreshSession(
+ 
+             await refreshModel_nonCancellable()
+             try await refresh()
+-            gcMonitors()
+ 
+             updateTrayText()
+             SecureInputPanel.shared.refresh()
+@@ -154,6 +153,9 @@ enum OptimalHideCorner {
+ 
+ @MainActor
+ private func layoutWorkspaces() async throws {
++    let monitors = globalUnsortedMonitorInfos
++    guard !monitors.isEmpty else { return }
++    refreshMonitors(monitors)
+     if !TrayMenuModel.shared.isEnabled {
+         for workspace in Workspace.all {
+             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
+@@ -161,7 +163,6 @@ private func layoutWorkspaces() async throws {
+         }
+         return
+     }
+-    let monitors = globalUnsortedMonitorInfos
+     var monitorToOptimalHideCorner: [Point: OptimalHideCorner] = [:]
+     for monitor in monitors {
+         let xOff = monitor.width * 0.1
+diff --git a/Sources/AppBundle/tree/Monitor.swift b/Sources/AppBundle/tree/Monitor.swift
+index 321dba39dcce54c34d32d908e19c235deaae65a6..300a76c9a72402bebaaf9a931fa53a203adca647 100644
+--- a/Sources/AppBundle/tree/Monitor.swift
++++ b/Sources/AppBundle/tree/Monitor.swift
+@@ -23,8 +23,19 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
+     @MainActor static var all: [Monitor] { Array(pointToMonitor.values) }
+ }
+ 
+-@MainActor private func rearrangeMonitors() {
+-    var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
++@MainActor func refreshMonitors(_ infos: [MonitorInfo]) {
++    // During a display transition there may temporarily be no screens.
++    guard !infos.isEmpty else { return }
++    // Preserve the workspace tree at each origin while updating its screen geometry.
++    // A resolution, menu bar or Dock change can leave every origin unchanged.
++    if infos.count == pointToMonitor.count && infos.allSatisfy({ pointToMonitor[$0.rect.topLeftCorner] != nil }) {
++        for info in infos {
++            pointToMonitor[info.rect.topLeftCorner]?._info = info
++        }
++        return
++    }
++
++    var newMonitorPoints = infos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+ 
+     var oldPointToMonitor = pointToMonitor
+     pointToMonitor = [:]
+@@ -96,10 +107,16 @@ extension MonitorInfo {
+         if let existing = pointToMonitor[rect.topLeftCorner] {
+             return existing
+         }
+-        rearrangeMonitors() // If monitor configuration changed
+-        // Normally, recursion should happen only once more because we must take the value from the cache
+-        // (Unless, monitor configuration data race happens)
+-        return self.toMonitorOrRearrangeMonitors()
++        refreshMonitors(globalUnsortedMonitorInfos)
++        // This snapshot can refer to a display that disappeared during a layout pass.
++        let origin = rect.topLeftCorner
++        if let closest = pointToMonitor.values.minBy({ ($0.info.rect.topLeftCorner - origin).vectorLength }) {
++            return closest
++        }
++        // Startup with no screens. Use the caller's fallback until AppKit reports a screen.
++        let provisional = Monitor(self)
++        pointToMonitor[origin] = provisional
++        return provisional
+     }
+ 
+     @MainActor func setVisibleWorkspace(_ workspace: Workspace) -> Bool { // todo revisit this API (new name: setVisibleWorkspace)
+@@ -111,9 +128,3 @@ extension MonitorInfo {
+         return toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate().bindWorkspace(workspace)
+     }
+ }
+-
+-@MainActor func gcMonitors() {
+-    if pointToMonitor.count != globalUnsortedMonitorInfos.count {
+-        rearrangeMonitors()
+-    }
+-}
+diff --git a/Sources/AppBundleTests/tree/MonitorGeometryTest.swift b/Sources/AppBundleTests/tree/MonitorGeometryTest.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..f1885e78af105505b403ff43cf5437f5313c4c4d
+--- /dev/null
++++ b/Sources/AppBundleTests/tree/MonitorGeometryTest.swift
+@@ -0,0 +1,71 @@
++@testable import AppBundle
++import AppKit
++import Common
++import Testing
++
++@MainActor
++@Suite(.serializedGlobally)
++struct MonitorGeometryTest {
++    private struct Display: MonitorInfo {
++        let name = "Built-in Retina Display"
++        var monitorAppKitNsScreenScreensId = 1
++        var isMain: Bool { monitorAppKitNsScreenScreensId == 1 }
++        var rect = Rect(topLeftX: 0, topLeftY: 0, width: 1440, height: 900)
++        let visibleRect: Rect
++        var width: CGFloat { rect.width }
++        var height: CGFloat { rect.height }
++    }
++
++    @Test func sameOriginDisplayChangesRetileWithoutMovingWorkspaces() async throws {
++        setUpWorkspacesForTests()
++        config.gaps.outer = .init(left: 10, bottom: 10, top: 5, right: 10)
++        let workspace = globalFocus.workspace
++        let background = Workspace.getOrCreate(byName: name)
++        let monitor = mainMonitorInfo.toMonitorOrRearrangeMonitors()
++        let tile = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
++        defer { refreshMonitors(globalUnsortedMonitorInfos) }
++
++        try await workspace.layoutWorkspace()
++        let before = try await tile.getAxRect(.nonCancellable)
++        #expect(before?.width == 1900)
++
++        let builtIn = Display(visibleRect: Rect(topLeftX: 0, topLeftY: 30, width: 1440, height: 870))
++        refreshMonitors([builtIn])
++        try await workspace.layoutWorkspace()
++        let after = try await tile.getAxRect(.nonCancellable)
++        #expect(after?.topLeftCorner == Point(x: 10, y: 35))
++        #expect(after?.size == CGSize(width: 1420, height: 854))
++        #expect(background.workspaceMonitorInfo.visibleRect.bottomRightCorner == Point(x: 1440, y: 900))
++        #expect(workspace.workspaceMonitorInfo.name == builtIn.name)
++        #expect(Monitor.all.first === monitor)
++        #expect(builtIn.visibleWorkspace === workspace)
++
++        // Same display and frame, only the available area changes.
++        let dock = Display(visibleRect: Rect(topLeftX: 0, topLeftY: 30, width: 1440, height: 810))
++        refreshMonitors([dock])
++        try await workspace.layoutWorkspace()
++        let adjusted = try await tile.getAxRect(.nonCancellable)
++        #expect(adjusted?.height == 794)
++        #expect(background.workspaceMonitorInfo.visibleRect.maxY == 840)
++        #expect(dock.visibleWorkspace === workspace)
++    }
++
++    @Test func displayTransitionKeepsWorkspaceAndHandlesDisconnectedScreen() {
++        setUpWorkspacesForTests()
++        defer { refreshMonitors(globalUnsortedMonitorInfos) }
++        let workspace = globalFocus.workspace
++        let main = mainMonitorInfo.toMonitorOrRearrangeMonitors()
++        let frame = Rect(topLeftX: 1920, topLeftY: 0, width: 1440, height: 900)
++        let other = Display(monitorAppKitNsScreenScreensId: 2, rect: frame, visibleRect: frame)
++        refreshMonitors([mainMonitorInfo, other])
++        #expect(Monitor.all.count == 2)
++        #expect(other.toMonitorOrRearrangeMonitors() !== main)
++
++        refreshMonitors([])
++        #expect(Monitor.all.count == 2)
++        refreshMonitors([mainMonitorInfo])
++        #expect(Monitor.all.count == 1)
++        #expect(other.toMonitorOrRearrangeMonitors() === main)
++        #expect(mainMonitorInfo.visibleWorkspace === workspace)
++    }
++}

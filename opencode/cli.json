@@ -1,6 +1,7 @@
 {
   "theme": {
-    "name": "hubbamax"
+    "name": "hubbamax",
+    "mode": "dark"
   },
   "diffs": {
     "wrap": "word"

@@ -1,0 +1,314 @@
+#!/opt/homebrew/bin/python3
+"""Build and install personal AeroSpace releases on this Apple silicon Mac."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import plistlib
+import re
+import shutil
+import subprocess as sp
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PATCHES = [HERE / "patches" / name for name in ("01-tiles.patch", "02-geometry.patch", "03-startup.patch")]
+CONFIG = HERE / "aerospace.toml"
+CACHE = HERE.parent / ".aerospace-build"
+APP = Path("/Applications/AeroSpace.app")
+CLI = Path("/opt/homebrew/bin/aerospace")
+HELPER = Path("Contents/Helpers/aerospace")
+SERVER = Path("Contents/MacOS/AeroSpace")
+BACKUPS = Path.home() / "Library/Application Support/AeroSpace/Backups"
+REPO = "nikitabobko/AeroSpace"
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def run(*args, **kwargs):
+    return sp.run(args, check=True, text=True, **kwargs)
+
+
+def read(*args, **kwargs):
+    return run(*args, stdout=sp.PIPE, **kwargs).stdout.strip()
+
+
+def patch_id():
+    return hashlib.sha256(b"".join(p.read_bytes() for p in PATCHES)).hexdigest()[:8]
+
+
+def info(bundle):
+    return plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
+
+
+def verify(bundle):
+    require(not bundle.is_symlink() and info(bundle)["CFBundleIdentifier"] == "bobko.aerospace",
+            f"Unexpected app at {bundle}")
+    run("codesign", "--verify", "--deep", "--strict", bundle)
+    usage = read(bundle / HELPER, "move", "--help")
+    for flag in ("--within-tile", "--to-edge", "--reset-tile"):
+        require(flag in usage, f"Missing {flag}")
+
+
+@contextmanager
+def unpack(source):
+    """Keep old installations and staged builds out of application search."""
+    if source.is_dir():  # Backups made before ZIP storage.
+        yield source
+        return
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        run("ditto", "-x", "-k", source, tmp)
+        bundle = Path(tmp) / APP.name
+        if not bundle.exists():
+            bundle = Path(tmp) / "AeroSpace.original"  # Migrated Finder archive.
+        verify(bundle)
+        yield bundle
+
+
+def archive(bundle, target):
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        pending = Path(tmp) / "bundle.zip"
+        run("ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", bundle, pending)
+        with unpack(pending) as restored:
+            run("diff", "-qr", bundle, restored)
+        pending.replace(target)
+
+
+def package(src, version, commit):
+    """Reuse the installed icon and plist, replace both executables and default config."""
+    verify(APP)
+    with tempfile.TemporaryDirectory(dir=CACHE) as stage:
+        bundle = Path(stage) / APP.name
+        run("ditto", APP, bundle)
+        for target, name in [(SERVER, "AeroSpaceApp"), (HELPER, "aerospace")]:
+            binary = bundle / target
+            run("install", "-m", "755", src / ".build/release" / name, binary)
+            libs = read("otool", "-L", binary).splitlines()[1:]
+            require(all(line.strip().startswith(("/usr/lib/", "/System/Library/")) for line in libs),
+                    f"Unexpected runtime library for {binary}")
+            for value in (version, commit):
+                require(value.encode() in binary.read_bytes(), f"Missing build metadata in {name}")
+        shutil.copyfile(src / "docs/config-examples/default-config.toml",
+                        bundle / "Contents/Resources/default-config.toml")
+        plist = info(bundle)
+        plist.update(CFBundleShortVersionString=version, CFBundleVersion=version.split("-")[0],
+                     LSMinimumSystemVersion=read("sw_vers", "-productVersion").split(".")[0]+".0",
+                     LocalAeroSpaceRevision=commit)
+        (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(plist))
+        run("codesign", "--force", "--sign", "-", bundle / HELPER)
+        run("codesign", "--force", "--sign", "-", bundle)
+        verify(bundle)
+        require("quit-server" in read(bundle / HELPER, "--help"), "Missing upstream command")
+        ready = Path(tempfile.mkdtemp(prefix=version+"-", dir=CACHE))
+        archive(bundle, ready / "build.zip")
+        record = {"folder": ready.name, "config": hashlib.sha256((src / ".active.toml").read_bytes()).hexdigest()}
+        manifest = Path(stage) / "ready.json"
+        manifest.write_text(json.dumps(record))
+        manifest.replace(CACHE / "ready.json")
+        print("Verified", ready / "build.zip")
+        return ready / "build.zip"
+
+
+def build():
+    release = json.loads(read("curl", "-fsSL", "--max-time", "30",
+                              f"https://api.github.com/repos/{REPO}/releases/latest"))
+    tag = release["tag_name"]
+    require(re.fullmatch(r"v\d+\.\d+\.\d+(?:-Beta)?", tag), f"Unknown tag format {tag}")
+    version = tag[1:].split("-")[0] + "-local." + patch_id()
+    if info(APP)["CFBundleShortVersionString"] == version:
+        verify(APP)
+        print("Already up to date:", version)
+        return None
+    with tempfile.TemporaryDirectory(prefix="aerospace-") as work:
+        root = Path(work)
+        src = root / "AeroSpace"
+        print("Building", tag, flush=True)
+        run("git", "-c", "core.hooksPath=/dev/null", "clone", "--quiet", "--depth=1",
+            "--branch", tag, f"https://github.com/{REPO}.git", src)
+        commit = read("git", "rev-parse", "HEAD", cwd=src)
+        run("git", "apply", "--check", *PATCHES, cwd=src)
+        run("git", "apply", *PATCHES, cwd=src)
+        shutil.copyfile(CONFIG, src / ".active.toml")
+        shutil.copyfile(HERE / "patches/LocalConfigTest.swift", src / "Sources/AppBundleTests/LocalConfigTest.swift")
+        (src / ".build-info.txt").write_text(f"{version}\n{commit}\n{commit[:8]}\n")
+        # This Mac has Command Line Tools. SDK 27.2 alone lacks the SwiftUI macro plugin.
+        dev = Path(read("xcode-select", "-p"))
+        frameworks = root / "frameworks"
+        frameworks.mkdir()
+        if dev.name == "CommandLineTools":
+            sdk = dev / "SDKs/MacOSX26.5.sdk/System/Library/Frameworks"
+            if sdk.is_dir():
+                for name in ("SwiftUI.framework", "SwiftUICore.framework"):
+                    (frameworks / name).symlink_to(sdk / name)
+            for path in (dev / "Library/Developer/Frameworks").glob("*Testing*.framework"):
+                (frameworks / path.name).symlink_to(path)
+        opts = ["--build-system", "native", "--force-resolved-versions", "-Xswiftc", "-F",
+                "-Xswiftc", str(frameworks)]
+        env = dict(os.environ, SWIFTPM_WARNINGS_AS_ERRORS="1",
+                   SWIFTPM_MACOS_MIN_DEPLOYMENT_TARGET=read("sw_vers", "-productVersion").split(".")[0])
+        run("swift", "test", *opts, cwd=src, env=dict(env, DYLD_FRAMEWORK_PATH=str(frameworks)))
+        run("swift", "build", *opts, "-c", "release", "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+            "-Xlinker", "__aero_build", "-Xlinker", src / ".build-info.txt", cwd=src, env=env)
+        return package(src, version, commit)
+
+
+@contextmanager
+def ready_build():
+    record = json.loads((CACHE / "ready.json").read_text())
+    folder = (CACHE / record["folder"]).resolve()
+    require(folder.parent == CACHE.resolve(), "Invalid staging path")
+    require(record["config"] == hashlib.sha256(CONFIG.read_bytes()).hexdigest(),
+            "Config changed since testing. Run update build again.")
+    with unpack(folder / "build.zip") as bundle:
+        require(info(bundle)["CFBundleShortVersionString"].endswith("-local." + patch_id()),
+                "Patches changed since testing. Run update build again.")
+        yield bundle
+
+
+def query(*args):
+    return read(CLI, *args, timeout=5, stderr=sp.PIPE)
+
+
+def windows():
+    # AeroSpace's logical window IDs can change when the app restarts.
+    fmt = "%{app-pid}|%{window-id-native}|%{window-id}|%{workspace}|%{window-layout}|%{window-is-fullscreen}"
+    result = {}
+    for row in query("list-windows", "--all", "--format", fmt).splitlines():
+        pid, native, wid, ws, layout, full = row.split("|")
+        if native.isdecimal() and wid.isdecimal():
+            result[f"{pid}/{native}"] = [wid, ws, layout, full]
+    return result
+
+
+def snapshot():
+    before = windows()
+    try:
+        focused = query("list-windows", "--focused", "--format", "%{window-id}")
+    except sp.CalledProcessError:
+        focused = None
+    key = next((k for k, v in before.items() if v[0] == focused), None)
+    return dict(windows=before, focused=key, workspace=query("list-workspaces", "--focused"))
+
+
+def restore(state):
+    # The first upgrade from 0.22 predates native tree persistence.
+    before = state["windows"]
+    for _ in range(24):
+        current = windows()
+        if before.keys() <= current.keys():
+            break
+        time.sleep(0.25)
+    for key in before.keys() & current.keys():
+        _, ws, layout, full = before[key]
+        wid, now, kind, maximized = current[key]
+        if ws != now:
+            query("move-node-to-workspace", "--window-id", wid, "--", ws)
+        if (layout == "floating") != (kind == "floating"):
+            query("layout", "--window-id", wid, "floating" if layout == "floating" else "tiling")
+        if full == "true" and maximized != "true":
+            query("fullscreen", "--window-id", wid, "on")
+    if state["focused"] in current:
+        query("focus", "--window-id", current[state["focused"]][0])
+    else:
+        query("workspace", "--", state["workspace"])
+    if before.keys() - current.keys():
+        print("Some old windows were unavailable after restart. Check your workspaces.")
+
+
+def launch(version):
+    run("/usr/bin/open", "-g", APP)
+    # A new local signature can require approval before the server opens its socket.
+    deadline = time.monotonic() + 120
+    print("Waiting up to two minutes for AeroSpace. Approve Device Control and Data Access if prompted.", flush=True)
+    while time.monotonic() < deadline:
+        time.sleep(0.5)
+        try:
+            versions = query("--version")
+            if f"server version: {version} " in versions and f"client version: {version} " in versions:
+                query("reload-config", "--dry-run", "--warnings-as-errors", "--no-gui")
+                print(versions)
+                return
+        except (sp.CalledProcessError, sp.TimeoutExpired):
+            pass
+    raise RuntimeError("The updated server did not become ready. Check macOS Accessibility access.")
+
+
+def install(bundle):
+    verify(APP)
+    verify(bundle)
+    require(CLI.resolve() == (APP / HELPER).resolve(), "The CLI no longer points inside the installed app.")
+    previous = info(APP)["CFBundleShortVersionString"]
+    version = info(bundle)["CFBundleShortVersionString"]
+    if previous == version:
+        print("Already installed:", version)
+        return
+    require(os.access(APP.parent, os.W_OK), "No write access to /Applications. The installed app is unchanged.")
+    require(f"server version: {previous} " in query("--version"), "Start the installed AeroSpace first.")
+    backup = BACKUPS / time.strftime("before-update-%Y%m%d-%H%M%S")
+    backup.mkdir(mode=0o700, parents=True)
+    with tempfile.TemporaryDirectory(prefix=".aerospace-", dir=APP.parent) as staging:
+        old = Path(staging) / "previous"
+        incoming = Path(staging) / APP.name
+        run("ditto", bundle, incoming)
+        verify(incoming)
+        archive(APP, backup / "AeroSpace.original.zip")
+        print("Backup:", backup, flush=True)
+        state = snapshot()
+        (backup / "windows.json").write_text(json.dumps(state))
+        run("swift", HERE / "patches/StopInstalled.swift")
+        try:
+            APP.rename(old)
+            incoming.rename(APP)
+            launch(version)
+        except BaseException:
+            if old.exists():
+                if APP.exists():
+                    run("swift", HERE / "patches/StopInstalled.swift", "--allow-stopped")
+                    APP.rename(incoming)
+                old.rename(APP)
+            launch(previous)
+            restore(state)
+            raise
+        try:
+            restore(state)
+        except (OSError, ValueError, sp.SubprocessError) as error:
+            print(f"Installed, but check window placement: {error}. Snapshot in {backup}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", nargs="?", default="update",
+                        choices=["update", "build", "install", "verify", "rollback"])
+    args = parser.parse_args()
+    CACHE.mkdir(mode=0o700, exist_ok=True)
+    with (CACHE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.action == "rollback":
+            saved = sorted(p for p in BACKUPS.glob("before-update-*/AeroSpace.original*")
+                           if p.name in ("AeroSpace.original", "AeroSpace.original.zip"))
+            require(saved, "No update backup found.")
+            with unpack(saved[-1]) as bundle:
+                install(bundle)
+            return
+        if args.action in ("build", "update"):
+            if build() is None or args.action == "build":
+                return
+        with ready_build() as bundle:
+            if args.action == "verify":
+                print("Ready:", info(bundle)["CFBundleShortVersionString"])
+            else:
+                install(bundle)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, OSError, ValueError, sp.SubprocessError) as error:
+        sys.exit(f"AeroSpace update stopped. {error}")

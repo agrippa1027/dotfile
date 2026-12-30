@@ -1,4 +1,4 @@
-font-family = "JetBrains Mono"
+font-family = "Maple Mono NF"
 font-thicken = true
 font-size = 17
 adjust-cell-height = 16
@@ -21,7 +21,8 @@ keybind = shift+enter=text:\x1b[13;2u
 keybind = alt+enter=text:\x1b[13;3u
 keybind = alt+shift+enter=text:\x1b[13;4u
 
-background-opacity = 1
+background-opacity = 0.85
+background-opacity-cells = true
 background-blur = false
 
 macos-icon = custom

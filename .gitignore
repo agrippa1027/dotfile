@@ -23,3 +23,6 @@ tmux/plugins
 .omx
 
 nnn/.lastd
+
+# Tested, locally signed AeroSpace builds
+/.aerospace-build/

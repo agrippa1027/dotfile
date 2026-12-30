@@ -1,225 +1,245 @@
 {
   "$schema": "https://opencode.ai/theme.json",
-  "defs": {
-    "bg0": "#1c1c1c",
-    "bg1": "#262626",
-    "bg2": "#303030",
-    "fg0": "#bcbcbc",
-    "fg1": "#9e9e9e",
-    "fg2": "#767676",
-    "red": "#af5f5f",
-    "pink": "#d75f87",
-    "green": "#5faf5f",
-    "green2": "#87d787",
-    "yellow": "#af875f",
-    "yellow2": "#d7af87",
-    "blue": "#5f87af",
-    "blue2": "#5fafd7",
-    "magenta": "#af87af",
-    "magenta2": "#d787d7",
-    "cyan": "#5f8787",
-    "cyan2": "#87afaf"
-  },
-  "theme": {
-    "primary": {
-      "dark": "cyan2",
-      "light": "blue"
-    },
-    "secondary": {
-      "dark": "blue2",
-      "light": "blue"
-    },
-    "accent": {
-      "dark": "yellow2",
-      "light": "yellow"
-    },
-    "error": {
-      "dark": "pink",
-      "light": "red"
-    },
-    "warning": {
-      "dark": "yellow2",
-      "light": "yellow"
-    },
-    "success": {
-      "dark": "green2",
-      "light": "green"
-    },
-    "info": {
-      "dark": "blue2",
-      "light": "blue"
-    },
+  "base": {
+    "categorical": [
+      "cyan",
+      "blue",
+      "purple",
+      "green",
+      "orange",
+      "red"
+    ],
     "text": {
-      "dark": "fg0",
-      "light": "bg0"
-    },
-    "textMuted": {
-      "dark": "fg2",
-      "light": "bg2"
+      "base": "#bcbcbc",
+      "muted": "#9e9e9e",
+      "action": {
+        "primary": {
+          "base": "$text.base",
+          "$disabled": "#767676",
+          "$focused": "#1c1c1c",
+          "$selected": "#87afaf"
+        },
+        "secondary": {
+          "base": "$text.muted",
+          "$hovered": "#dadada"
+        },
+        "destructive": {
+          "base": "#1c1c1c",
+          "$disabled": "#767676"
+        }
+      },
+      "formfield": {
+        "base": "#bcbcbc",
+        "$hovered": "#87afaf",
+        "$focused": "#87afaf",
+        "$pressed": "#87afaf",
+        "$disabled": "#767676",
+        "$selected": "#87afaf"
+      },
+      "feedback": {
+        "error": {
+          "base": "#d75f87"
+        },
+        "warning": {
+          "base": "#d7af87"
+        },
+        "success": {
+          "base": "#87d787"
+        },
+        "info": {
+          "base": "#5fafd7"
+        }
+      }
     },
     "background": {
-      "dark": "bg0",
-      "light": "fg0"
-    },
-    "backgroundPanel": {
-      "dark": "bg1",
-      "light": "fg1"
-    },
-    "backgroundElement": {
-      "dark": "bg2",
-      "light": "fg1"
+      "base": "transparent",
+      "raised": {
+        "base": "#262626",
+        "high": "#303030",
+        "max": "#3a3a3a"
+      },
+      "action": {
+        "primary": {
+          "base": "transparent",
+          "$hovered": "#303030",
+          "$focused": "#87afaf",
+          "$selected": "transparent"
+        },
+        "secondary": {
+          "base": "transparent"
+        },
+        "destructive": {
+          "base": "#d75f87"
+        }
+      },
+      "formfield": {
+        "base": "transparent"
+      },
+      "feedback": {
+        "error": {
+          "base": "transparent"
+        },
+        "warning": {
+          "base": "transparent"
+        },
+        "success": {
+          "base": "transparent"
+        },
+        "info": {
+          "base": "transparent"
+        }
+      }
     },
     "border": {
-      "dark": "bg2",
-      "light": "fg2"
+      "base": "#767676"
     },
-    "borderActive": {
-      "dark": "cyan2",
-      "light": "blue"
+    "scrollbar": {
+      "base": "#5f8787"
     },
-    "borderSubtle": {
-      "dark": "bg2",
-      "light": "fg2"
+    "diff": {
+      "text": {
+        "added": "#87d787",
+        "removed": "#d75f87",
+        "context": "#9e9e9e",
+        "hunkHeader": "#5fafd7"
+      },
+      "background": {
+        "added": "#243024",
+        "removed": "#302424",
+        "context": "transparent"
+      },
+      "highlight": {
+        "added": "#87d787",
+        "removed": "#d75f87"
+      },
+      "lineNumber": {
+        "text": "#767676",
+        "background": {
+          "added": "#243024",
+          "removed": "#302424"
+        }
+      }
     },
-    "diffAdded": {
-      "dark": "green2",
-      "light": "green"
+    "syntax": {
+      "comment": "#767676",
+      "keyword": "#d787d7",
+      "function": "#5fafd7",
+      "variable": "#bcbcbc",
+      "string": "#87d787",
+      "number": "#d7af87",
+      "type": "#87afaf",
+      "operator": "#d75f87",
+      "punctuation": "#9e9e9e"
     },
-    "diffRemoved": {
-      "dark": "pink",
-      "light": "red"
+    "markdown": {
+      "text": "#bcbcbc",
+      "heading": "#87afaf",
+      "link": "#5fafd7",
+      "linkText": "#87afaf",
+      "code": "#87d787",
+      "blockQuote": "#9e9e9e",
+      "emphasis": "#d7af87",
+      "strong": "#d787d7",
+      "horizontalRule": "#767676",
+      "listItem": "#87afaf",
+      "listEnumeration": "#d7af87",
+      "image": "#d787d7",
+      "imageText": "#87afaf",
+      "codeBlock": "#9e9e9e"
     },
-    "diffContext": {
-      "dark": "fg2",
-      "light": "bg2"
-    },
-    "diffHunkHeader": {
-      "dark": "blue2",
-      "light": "blue"
-    },
-    "diffHighlightAdded": {
-      "dark": "green2",
-      "light": "green"
-    },
-    "diffHighlightRemoved": {
-      "dark": "pink",
-      "light": "red"
-    },
-    "diffAddedBg": {
-      "dark": "#243024",
-      "light": "#d8f0d8"
-    },
-    "diffRemovedBg": {
-      "dark": "#302424",
-      "light": "#f0d8d8"
-    },
-    "diffContextBg": {
-      "dark": "bg1",
-      "light": "fg1"
-    },
-    "diffLineNumber": {
-      "dark": "fg2",
-      "light": "bg2"
-    },
-    "diffAddedLineNumberBg": {
-      "dark": "#243024",
-      "light": "#d8f0d8"
-    },
-    "diffRemovedLineNumberBg": {
-      "dark": "#302424",
-      "light": "#f0d8d8"
-    },
-    "markdownText": {
-      "dark": "fg0",
-      "light": "bg0"
-    },
-    "markdownHeading": {
-      "dark": "cyan2",
-      "light": "blue"
-    },
-    "markdownLink": {
-      "dark": "blue2",
-      "light": "blue"
-    },
-    "markdownLinkText": {
-      "dark": "cyan2",
-      "light": "cyan"
-    },
-    "markdownCode": {
-      "dark": "green2",
-      "light": "green"
-    },
-    "markdownBlockQuote": {
-      "dark": "fg2",
-      "light": "bg2"
-    },
-    "markdownEmph": {
-      "dark": "yellow2",
-      "light": "yellow"
-    },
-    "markdownStrong": {
-      "dark": "magenta2",
-      "light": "magenta"
-    },
-    "markdownHorizontalRule": {
-      "dark": "fg2",
-      "light": "bg2"
-    },
-    "markdownListItem": {
-      "dark": "cyan2",
-      "light": "blue"
-    },
-    "markdownListEnumeration": {
-      "dark": "yellow2",
-      "light": "yellow"
-    },
-    "markdownImage": {
-      "dark": "magenta2",
-      "light": "magenta"
-    },
-    "markdownImageText": {
-      "dark": "cyan2",
-      "light": "cyan"
-    },
-    "markdownCodeBlock": {
-      "dark": "fg1",
-      "light": "bg1"
-    },
-    "syntaxComment": {
-      "dark": "fg2",
-      "light": "bg2"
-    },
-    "syntaxKeyword": {
-      "dark": "magenta2",
-      "light": "magenta"
-    },
-    "syntaxFunction": {
-      "dark": "blue2",
-      "light": "blue"
-    },
-    "syntaxVariable": {
-      "dark": "fg0",
-      "light": "bg0"
-    },
-    "syntaxString": {
-      "dark": "green2",
-      "light": "green"
-    },
-    "syntaxNumber": {
-      "dark": "yellow2",
-      "light": "yellow"
-    },
-    "syntaxType": {
-      "dark": "cyan2",
-      "light": "cyan"
-    },
-    "syntaxOperator": {
-      "dark": "pink",
-      "light": "red"
-    },
-    "syntaxPunctuation": {
-      "dark": "fg1",
-      "light": "bg1"
+    "@dialog": {
+      "background": {
+        "base": "#262626",
+        "action": {
+          "primary": {
+            "$hovered": "#303030"
+          }
+        }
+      }
+    }
+  },
+  "dark": {
+    "hue": {
+      "gray": {
+        "100": "#dadada",
+        "200": "#bcbcbc",
+        "300": "#9e9e9e",
+        "400": "#767676",
+        "500": "#545454",
+        "600": "#3a3a3a",
+        "700": "#303030",
+        "800": "#262626",
+        "900": "#1c1c1c"
+      },
+      "red": {
+        "100": "#f2abab",
+        "200": "#d75f87",
+        "300": "#c56c76",
+        "400": "#af5f5f",
+        "500": "#874b50",
+        "600": "#643b40",
+        "700": "#472c30",
+        "800": "#302424",
+        "900": "#211a1a"
+      },
+      "orange": {
+        "100": "#f2d4b1",
+        "200": "#d7af87",
+        "300": "#c59a70",
+        "400": "#af875f",
+        "500": "#88694a",
+        "600": "#62503b",
+        "700": "#463a2e",
+        "800": "#302820",
+        "900": "#211b17"
+      },
+      "green": {
+        "100": "#b3e9b3",
+        "200": "#87d787",
+        "300": "#73bf73",
+        "400": "#5faf5f",
+        "500": "#4b8b4b",
+        "600": "#39673a",
+        "700": "#2d4930",
+        "800": "#243024",
+        "900": "#192118"
+      },
+      "cyan": {
+        "100": "#b4d6d6",
+        "200": "#87afaf",
+        "300": "#749b9b",
+        "400": "#5f8787",
+        "500": "#4c6e6e",
+        "600": "#3c5353",
+        "700": "#2e4141",
+        "800": "#232f2f",
+        "900": "#1b2222"
+      },
+      "blue": {
+        "100": "#94c7eb",
+        "200": "#5fafd7",
+        "300": "#689aca",
+        "400": "#5f87af",
+        "500": "#4a6b8a",
+        "600": "#395467",
+        "700": "#2b3c4a",
+        "800": "#242e38",
+        "900": "#191e25"
+      },
+      "purple": {
+        "100": "#f0b9f0",
+        "200": "#d787d7",
+        "300": "#c694c6",
+        "400": "#af87af",
+        "500": "#886888",
+        "600": "#654f65",
+        "700": "#453745",
+        "800": "#302630",
+        "900": "#201a20"
+      },
+      "accent": "$hue.orange",
+      "interactive": "$hue.cyan",
+      "neutral": "$hue.gray"
     }
   }
 }

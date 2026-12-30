@@ -8,7 +8,7 @@
     "allow_data_collection": "yes",
     "provider": "copilot",
   },
-  "ui_font_family": "JetBrains Mono",
+  "ui_font_family": "Maple Mono NF",
   // "ui_font_family": "Comic Code Ligatures",
   "prettier": {
     "allowed": true,
@@ -26,7 +26,7 @@
     "dark": "Hubbamax",
   },
   "icon_theme": {
-    "mode": "light",
+    "mode": "dark",
     "light": "Catppuccin Frappé",
     "dark": "Zed (Default)",
   },
@@ -35,10 +35,10 @@
   //  FONTS
   // ============================================================
   "ui_font_size": 16,
-  // "buffer_font_family": "Maple Mono NF",
-  "buffer_font_family": "JetBrains Mono",
+  // "buffer_font_family": "JetBrains Mono",
+  "buffer_font_family": "Maple Mono NF",
   // "buffer_font_family": "Comic Code Ligatures",
-  "buffer_font_fallbacks": ["Maple Mono NF"],
+  "buffer_font_fallbacks": ["JetBrains Mono"],
   "buffer_font_size": 16,
   "buffer_line_height": {
     "custom": 1.6,
@@ -79,10 +79,16 @@
     "dock": "left",
   },
   "git_panel": {
+    "group_by": "staging",
     "tree_view": true,
     "dock": "left",
   },
   "agent": {
+    "commit_message_model": {
+      "provider": "openai-subscribed",
+      "model": "gpt-6.2-sol",
+      "enable_thinking": false
+    },
     "threads_sidebar": {
       "position": "right",
     },
@@ -215,9 +221,9 @@
   // ============================================================
   // Terminals open in center panes via `workspace::NewCenterTerminal`.
   "terminal": {
-    // "font_family": "Maple Mono NF",
-    "font_family": "JetBrains Mono",
-    "font_fallbacks": ["Maple Mono NF"],
+    // "font_family": "JetBrains Mono",
+    "font_family": "Maple Mono NF",
+    "font_fallbacks": ["JetBrains Mono"],
     "line_height": {
       "custom": 1.7,
     },

@@ -2,8 +2,13 @@
 @-moz-document domain("boot.dev") {
   :root {
     color-scheme: dark !important;
-    --font-mono: "JetBrains Mono", "Maple Mono NF", monospace !important;
+    --font-mono: "Maple Mono NF", "JetBrains Mono", monospace !important;
     --font-sans: var(--font-mono) !important;
+    --radius: 0px !important;
+    --radius-sm: 0px !important;
+    --radius-md: 0px !important;
+    --radius-lg: 0px !important;
+    --radius-xl: 0px !important;
     --background: #1c1c1c !important;
     --surface-body: #1c1c1c !important;
     --surface-editor: #1c1c1c !important;
@@ -91,6 +96,10 @@
     font-family: var(--font-mono) !important;
   }
   body { background-color: var(--background) !important; color: var(--foreground) !important; }
+  :is(.ui-button, .ui-hero-button, input, textarea, select, .cm-tooltip,
+      pre.shiki, .lesson-code-output, [role="dialog"]) {
+    border-radius: 0 !important;
+  }
   .viewer :is(h1, h2, h3, h4) { color: var(--primary) !important; }
   .viewer a, .textlink { color: var(--info) !important; }
   .viewer :not(pre) > code { color: #87afaf !important; background-color: var(--muted) !important; }
@@ -200,6 +209,17 @@
 
 /* Hubbamax • Keep Firefox Home's wallpaper and square its edit control. */
 @-moz-document url-prefix("about:newtab"), url-prefix("about:home"), url-prefix("resource://newtab/") {
+  :root {
+    --border-radius-small: 0px !important;
+    --border-radius-medium: 0px !important;
+    --border-radius-large: 0px !important;
+    --button-border-radius: 0px !important;
+  }
+  .top-site-outer, .top-site-outer .tile, .top-site-outer .top-site-icon,
+  .search-wrapper .search-handoff-button, .customize-menu,
+  .discovery-stream .ds-card {
+    border-radius: 0 !important;
+  }
   .open-customization-button {
     --button-border-radius: 0px !important;
     --border-radius-circle: 0px !important;
@@ -258,7 +278,7 @@
       color: #dadada !important;
     }
     :root, body, button, input, select, textarea, moz-button, .category-name {
-      font-family: "JetBrains Mono", monospace !important;
+      font-family: "Maple Mono NF", monospace !important;
     }
     #categories, moz-page-nav, moz-page-nav-button, moz-input-search, .category {
       --border-radius-circle: 0px !important;

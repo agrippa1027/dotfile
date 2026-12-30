@@ -2,7 +2,9 @@
 # A dedicated Neovim process owns the floating window and its draft.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-base=$(cd "$(dirname "$0")" && pwd)
+# skhd invokes the absolute path. Resolve relative paths only for manual runs.
+base=${0%/*}
+[[ $base == /* ]] || base=$(cd "$(dirname "$0")" && pwd)
 notes=${LOG_DIR:-"$HOME/Log"}
 mode=capture
 case "${1:-}" in
@@ -19,7 +21,7 @@ fi
 
 # Private path per notes directory. Repeated shortcuts reuse the same editor.
 runtime="${TMPDIR:-/tmp}/daily-log-$UID"
-mkdir -p -m 700 "$runtime"
+[[ -d "$runtime" ]] || (umask 077 && mkdir -p "$runtime")
 [[ -O "$runtime" && ! -L "$runtime" ]] || exit 1
 chmod 700 "$runtime"
 # The same short-lived helper handles initial placement, recall and dismissal.
@@ -35,6 +37,8 @@ key=$(cksum <<<"$notes")
 socket="$runtime/${key%% *}.sock"
 if [[ -S "$socket" ]]; then
   if pid=$(nvim --server "$socket" --remote-expr "v:lua.daily_log_open('$mode','$day')" 2>&1) && [[ $pid =~ ^[0-9]+$ ]]; then
+    # A just-started editor may still be identifying its terminal.
+    [[ $pid == 0 ]] && exit 0
     # AeroSpace restores the hidden app when focusing it by window ID.
     state=$(aerospace eval -- "list-monitors --focused --format '$screen_format' && list-workspaces --focused && list-windows --monitor all --pid $pid --format '%{window-id} %{workspace} %{window-title}'")
     screen=${state%%$'\n'*}
@@ -65,4 +69,5 @@ exec /usr/bin/open -na Ghostty --args --title="Daily Log" --initial-window=true 
   ${position[@]+"${position[@]}"} --window-width=96 --window-height=28 --window-padding-color=extend-always --font-size=15 --working-directory="$HOME" \
   --abnormal-command-exit-runtime=0 --shell-integration=none --keybind=super+w=csi:24~ \
   -e /usr/bin/env "LOG_DIR=$notes" "LOG_MODE=$mode" "LOG_DAY=$day" "LOG_SOCKET=$socket" "LOG_HIDE=$runtime/hide" \
-  /opt/homebrew/bin/nvim -n -i NONE --noplugin --listen "$socket" -u "$base/log.lua"
+  "LOG_INIT=$base/log.lua" /opt/homebrew/bin/nvim -n -i NONE -u NONE --noplugin --listen "$socket" \
+  -c 'lua dofile(vim.env.LOG_INIT)'

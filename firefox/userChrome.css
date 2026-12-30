@@ -51,7 +51,7 @@
   }
 
   :root, toolbar, .tab-label, .urlbar-input, .urlbarView, panel {
-    font-family: "JetBrains Mono", monospace !important;
+    font-family: "Maple Mono NF", monospace !important;
     font-variant-ligatures: contextual;
   }
 
@@ -138,7 +138,7 @@
     }
     .subviewbutton, .panel-subview-body, .panel-header,
     .panel-footer, .toolbarbutton-text, .urlbarView-row, findbar, findbar input {
-      font-family: "JetBrains Mono", monospace !important;
+      font-family: "Maple Mono NF", monospace !important;
     }
     .subviewbutton, .findbar-textbox, .findbar-find-previous, .findbar-find-next {
       border-radius: 0 !important;
