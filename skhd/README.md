@@ -31,6 +31,7 @@ Both apps use macOS Accessibility permissions.
 | ⌥ F | Toggle AeroSpace fullscreen |
 | ⌃ ⌥ F | Toggle macOS fullscreen |
 | ⌃ ⌥ M | Open Stremio in macOS fullscreen. Use ⌃ ⌥ F to return to tiling. |
+| ⌃ ⌥ ⇧ M | Launch [Stremio without its title bar](../stremio/README.md) in a normal AeroSpace tile. Quit Stremio first when switching launch modes. |
 | ⌥ S | Open the scratch workspace or return to the previous workspace |
 | ⌃ ⌥ S | Float the focused window and send it to the scratch workspace |
 | ⌥ = / ⌥ − | Grow / shrink window width |

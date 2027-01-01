@@ -79,6 +79,7 @@ alt-shift-o = 'layout horizontal vertical'
 alt-f = 'fullscreen'
 ctrl-alt-f = 'macos-native-fullscreen'
 ctrl-alt-m = 'exec-and-forget "$HOME/.config/aerospace/stremio.sh"'
+ctrl-alt-shift-m = 'exec-and-forget "$HOME/.config/stremio/launch"'
 alt-s = 'exec-and-forget "$HOME/.config/aerospace/scratchpad.sh"'
 ctrl-alt-s = ['layout floating', 'move-node-to-workspace scratch']
 alt-equal = 'resize width +40'

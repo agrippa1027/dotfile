@@ -1,0 +1,25 @@
+#!/bin/zsh -f
+# Start the signed desktop app with only its main window's title bar hidden.
+set -eu
+cd "${0:A:h}"
+app=/Applications/Stremio.app
+lib="$PWD/.build/TitleBar.dylib"
+
+if [[ ! -x "$app/Contents/MacOS/Stremio" ]] ||
+   [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") != com.westbridge.stremio5-mac ]]; then
+    print -u2 'Expected Stremio Desktop 5 in /Applications.'
+    exit 1
+fi
+
+if [[ ! -f "$lib" || TitleBar.m -nt "$lib" || launch -nt "$lib" ]]; then
+    umask 077
+    /bin/mkdir -p .build
+    tmp=$(/usr/bin/mktemp "$lib.XXXXXXXX")
+    trap '/bin/rm -f "$tmp"' EXIT
+    /usr/bin/clang -fobjc-arc -O2 -Wall -Wextra -dynamiclib -framework AppKit TitleBar.m -o "$tmp"
+    /bin/mv -f "$tmp" "$lib"
+    trap - EXIT
+fi
+
+[[ ${1:-} != --build ]] || exit 0
+exec /usr/bin/open --env "DYLD_INSERT_LIBRARIES=$lib" "$app"
