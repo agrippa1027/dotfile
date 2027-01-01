@@ -40,14 +40,15 @@ Both apps use macOS Accessibility permissions.
 
 ## Daily Log
 
+The three Log shortcuts share a floating Ghostty window. [The launcher](log.sh) starts Neovim with [a minimal config](log.lua) and the local [Daily Log plugin](https://github.com/agrippa1027/daily-log.nvim) at `~/dev/daily-log.nvim`. A second shortcut switches views in the same window. Closing the popup exits its editor.
+
 Open **⌘ ⌥ ⇧ L** and press **+** to create a project by name. Press **P** to pick a journal with the arrow keys and **Enter**. All three shortcuts remember your selection across launches. Press **s** from a project agenda to return to the global journal. While editing, **Ctrl-P** saves the current note and opens the project list.
 
-The global journal lives in `~/Log`, with separate journals under `~/Log/projects/`. Each dated Markdown file holds the day’s plan, tasks and log. Use **Plan** for time blocks such as `09:30–10:00 Review notes`, **To-do** for actions, and **Log** for timestamped notes about what happened. Schedule a task on the date you intend to do it. Earlier open tasks stay visible in today’s agenda, so you can finish them in place.
+The global journal lives in `~/Log`, with named projects under `~/Log/projects/`. Projects bound to a repository store their notes in that repository's `.daily-log/` directory. Each dated Markdown file holds the day’s plan, tasks and log. Earlier open tasks stay visible in today’s agenda. A dot marks a day with a plan or open task.
 
-- **⌘ ⇧ L** starts a timestamped draft ready to type. An untouched draft creates no entry.
-- **⌘ ⌥ L** opens today at the latest entry in normal mode.
-- **⌘ ⌥ ⇧ L** opens the calendar, selected day, unfinished work from prior dates, and the next seven days. Dates with a dot have a plan or open task.
-- **Esc** returns to normal mode and keeps the log open. Press **q** in normal mode or **⌘ W** in the popup to save and dismiss it. **Ctrl-S** saves in place. **Ctrl-G** saves and returns to the agenda for that day. **Ctrl-C** leaves insert mode for normal Vim editing. Inside a note, Space toggles a checkbox in normal mode.
+- **Esc** leaves insert mode. In normal mode, **Esc** saves and returns to the agenda. **Space** toggles a checkbox.
+- **Ctrl-S** saves in place. **Ctrl-G** saves and selects your entry in the agenda.
+- **q** in normal mode or **⌘ W** saves and closes the popup. An untouched draft creates no entry.
 - The editor checks for changes on disk before writing. If a save conflicts, the draft stays open. Use `:SaveCopy` in normal mode to save a separate draft for comparison.
 
 ### Calendar and agenda
@@ -56,7 +57,7 @@ The global journal lives in `~/Log`, with separate journals under `~/Log/project
 | --- | --- |
 | Arrow keys or h/j/k/l | Move by day or week |
 | [ or ] | Previous or next month |
-| t / g | Today / jump to YYYY-MM-DD, tomorrow or a weekday |
+| t / g | Today / jump to YYYY-MM-DD, a weekday or an offset like +3 or -1w |
 | Enter or a | Add a task on the selected date. Return continues the checklist. |
 | p / o | Add a plan line / open the daily file |
 | L / H | Write a log for the selected date / jump to recent entries |
@@ -69,6 +70,4 @@ The global journal lives in `~/Log`, with separate journals under `~/Log/project
 
 Click a date to select it, double-click to add a task, or click a checkbox to change it. Only YYYY-MM-DD.md files feed the agenda. Older timestamps and other Markdown files, including TODO.md, stay in their original locations. Calendar entries are local notes and do not schedule notifications.
 
-The Neovim plugin lives in `~/dev/daily-log.nvim`. LazyVim loads it on demand with `:Agenda`, `:Log`, `:LogProjects` and the other [Daily Log commands](https://github.com/agrippa1027/daily-log.nvim#commands). Press **q** in normal mode to save and return to your previous buffer. In the Mac popup, **q** or **⌘ W** saves and closes the dedicated terminal.
-
-The launcher uses the same Lua plugin in a dedicated, floating Ghostty window with AeroSpace. It loads Hubbamax directly and extends the sidebar background into the terminal padding. The launcher starts Ghostty directly when installed in /Applications and caches window offsets per display. Using another shortcut while the popup is open switches the view in that window. Closing the popup exits Neovim immediately. Your ordinary Neovim and Ghostty shortcuts use their usual settings.
+In ordinary Neovim, LazyVim loads the same plugin on demand with `:Agenda`, `:Log`, `:LogProjects` and the other [Daily Log commands](https://github.com/agrippa1027/daily-log.nvim#commands). Press **q** in normal mode to save and return to your previous buffer.

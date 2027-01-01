@@ -1,11 +1,17 @@
 #!/usr/bin/python3
-"""One-shot Hubbamax preferences and JankyBorders reload. No background loop."""
-import os, re, subprocess, sys, tempfile
+"""Apply desktop appearance settings and reload JankyBorders once."""
+import math
+import os
+import plistlib
+import re
+import subprocess
+import sys
+import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 
-FILE = Path(__file__).resolve().with_name('appearance.conf')
-BORDERS = '/opt/homebrew/bin/borders'
-BREW = '/opt/homebrew/bin/brew'
+FILE = Path(__file__).resolve().with_name("appearance.conf")
+CORE = ("corners", "menus", "width", "color")
 HELP = """Usage: ~/.config/borders/bordersrc [command]
   reload (default)      apply appearance.conf
   square | rounded      save window and border shape
@@ -14,119 +20,167 @@ HELP = """Usage: ~/.config/borders/bordersrc [command]
   width 6               save JankyBorders width
   off | on              stop or start borders at login and now
   status | check        inspect settings or validate without applying"""
-CORE = {'corners', 'menus', 'width', 'color'}
 
-def read(text):
-    result = {}
-    for i,line in enumerate(text.splitlines(),1):
-        part = line.split('#',1)[0].strip()
-        if not part: continue
-        k,sep,v = part.partition('=')
-        k,v = k.strip(), v.strip()
-        if not sep or not re.fullmatch('[a-z]+', k) or k in result or (not v and k!='exclude'):
-            raise ValueError(f'Check line {i} in {FILE}')
-        result[k] = v
-    if not CORE.issubset(result):
-        raise ValueError('Missing ' + ', '.join(sorted(CORE-set(result))))
-    return result
 
-def render(c):
-    if c['corners'] not in ('square','rounded') or c['menus'] not in ('auto','compact','native'):
-        raise ValueError('Use square or rounded corners and auto, compact or native menus.')
-    if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?', c['width']) or not 0 < float(c['width']) <= 50:
-        raise ValueError('Use a width greater than 0 and no more than 50.')
+def parse(text):
+    settings = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        part = line.partition("#")[0].strip()
+        if not part:
+            continue
+        key, sep, value = part.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep or not re.fullmatch("[a-z]+", key) or key in settings or (not value and key != "exclude"):
+            raise ValueError(f"Check line {number} in {FILE}")
+        settings[key] = value
+    missing = set(CORE) - settings.keys()
+    if missing:
+        raise ValueError("Missing " + ", ".join(sorted(missing)))
+    return settings
+
+
+def render(settings):
+    if settings["corners"] not in ("square", "rounded") or settings["menus"] not in ("auto", "compact", "native"):
+        raise ValueError("Use square or rounded corners and auto, compact or native menus.")
+    width = settings["width"]
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", width) or not 0 < float(width) <= 50:
+        raise ValueError("Use a width greater than 0 and no more than 50.")
+
     colors = {}
-    for k in set(c)-CORE-{'exclude'}:
-        if not re.fullmatch('[a-fA-F0-9]{6}',c[k]):
-            raise ValueError('Expected six hex digits for '+k)
-        colors[k] = '0xff'+c[k]
-    names = c['color'].split()
-    if len(names) not in (1,2) or not all(k in colors for k in names):
-        raise ValueError('Choose one or two of '+', '.join(sorted(colors)))
+    for name in settings.keys() - set(CORE) - {"exclude"}:
+        if not re.fullmatch("[a-fA-F0-9]{6}", settings[name]):
+            raise ValueError("Expected six hex digits for " + name)
+        colors[name] = "0xff" + settings[name]
+    names = settings["color"].split()
+    if len(names) not in (1, 2) or not all(name in colors for name in names):
+        raise ValueError("Choose one or two of " + ", ".join(sorted(colors)))
     tone = colors[names[0]]
-    if len(names)==2:
-        tone = 'gradient(top_left='+tone+',bottom_right='+colors[names[1]]+')'
-    square = c['corners']=='square'
-    compact = square if c['menus']=='auto' else c['menus']=='compact'
-    args=[BORDERS,'style='+('square' if square else 'round'),'width='+c['width'],
-          'hidpi=off','ax_focus=off','active_color='+tone,'inactive_color=0x00000000']
-    # Pass the whole list as one argument, including spaces within app names.
-    excluded = [n.strip() for n in c.get('exclude','').split(',') if n.strip()]
-    args.append('blacklist='+','.join(excluded))
-    prefs={'NSConvolutionOverride1':0.01 if square else None,
-           'NSConvolutionOverride2':0.01 if square else None,
-           'NSGlassMenusEnabled':False if compact else None,
-           'NSGlassMenusUsePlainBorderView':True if compact else None}
-    return args,prefs
+    if len(names) == 2:
+        tone = f"gradient(top_left={tone},bottom_right={colors[names[1]]})"
 
-def get(key):
-    r=subprocess.run(['/usr/bin/defaults','read','-g',key],capture_output=True,text=True)
-    if r.returncode:
-        if 'Could not find key' in r.stderr or 'does not exist' in r.stderr: return None
-        raise ValueError(r.stderr.strip())
-    value = float(r.stdout.strip())
-    return bool(value) if key.startswith('NSGlass') else value
+    square = settings["corners"] == "square"
+    compact = square if settings["menus"] == "auto" else settings["menus"] == "compact"
+    excluded = [name.strip() for name in settings.get("exclude", "").split(",") if name.strip()]
+    args = [
+        "/opt/homebrew/bin/borders", "style=square" if square else "style=round", f"width={width}",
+        "hidpi=off", "ax_focus=off", f"active_color={tone}", "inactive_color=0x00000000",
+        "blacklist=" + ",".join(excluded),
+    ]
+    prefs = {
+        "NSConvolutionOverride1": 0.01 if square else None,
+        "NSConvolutionOverride2": 0.01 if square else None,
+        "NSGlassMenusEnabled": False if compact else None,
+        "NSGlassMenusUsePlainBorderView": True if compact else None,
+    }
+    return args, prefs
 
-def put(key,val):
-    args=['delete','-g',key] if val is None else ['write','-g',key]+(
-        ['-bool','true' if val else 'false'] if isinstance(val,bool) else ['-float',str(val)])
-    subprocess.run(['/usr/bin/defaults']+args,check=True)
+
+def put(key, value):
+    if value is None:
+        args = ["delete", "-g", key]
+    elif isinstance(value, bool):
+        args = ["write", "-g", key, "-bool", str(value).lower()]
+    else:
+        args = ["write", "-g", key, "-float", str(value)]
+    subprocess.run(["/usr/bin/defaults", *args], check=True)
+
 
 def running():
-    return subprocess.run(['/usr/bin/pgrep','-a','-u',str(os.getuid()),'-x','borders'],
-                          stdout=subprocess.DEVNULL).returncode==0
+    result = subprocess.run(["/usr/bin/pgrep", "-a", "-u", str(os.getuid()), "-x", "borders"],
+                            check=False, stdout=subprocess.DEVNULL)
+    if result.returncode != 1:  # 1 means no matching process.
+        result.check_returncode()
+    return result.returncode == 0
 
-def service(cmd):
-    subprocess.run([BREW,'services',cmd,'felixkratz/formulae/borders'],
-                   env=dict(os.environ,HOMEBREW_NO_AUTO_UPDATE='1'),check=True)
 
-def update(line,key,value):
-    if any(ch in value for ch in '\r\n#'):raise ValueError('Invalid value')
-    return re.sub('(?m)^([ \\t]*'+key+'[ \\t]*=[ \\t]*)[^#\\n]*',
-                  lambda m:m.group(1)+value,line)
+def service(action):
+    subprocess.run(["/opt/homebrew/bin/brew", "services", action, "felixkratz/formulae/borders"],
+                   env=dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1"), check=True)
 
-def write(text):
-    if FILE.is_symlink():raise ValueError('Edit the linked file directly.')
-    with tempfile.NamedTemporaryFile('w',dir=FILE.parent,delete=False) as f:
-        f.write(text)
-        os.fchmod(f.fileno(), FILE.stat().st_mode & 0o777)
-    os.replace(f.name,FILE)
 
-def main(a):
-    cmd=a[0] if a else 'reload'
-    if cmd in ('help','--help','-h'):print(HELP);return
-    if cmd=='off' and len(a)==1:service('stop');return
-    old=text=FILE.read_text()
-    if cmd in ('square','rounded') and len(a)==1:text=update(text,'corners',cmd)
-    elif cmd in ('width','menus') and len(a)==2:text=update(text,cmd,a[1])
-    elif cmd=='color' and len(a) in (2,3):text=update(text,cmd,' '.join(a[1:]))
-    elif cmd not in ('reload','check','status','on') or len(a)>1:raise ValueError(HELP)
-    config=read(text)
-    args,prefs=render(config)
-    if cmd in ('check','status'):
-        print(FILE)
-        print('  '.join(k+'='+config[k] for k in ('corners','menus','width','color')))
-        print('Excluded apps:', config.get('exclude') or 'none')
-        if cmd=='status':
-            print('Borders running' if running() else 'Borders stopped')
-            for k in prefs:print(k,get(k))
+def edit(text, command, values):
+    if command in ("square", "rounded") and not values:
+        key, value = "corners", command
+    elif (command in ("width", "menus") and len(values) == 1) or (command == "color" and len(values) in (1, 2)):
+        key, value = command, " ".join(values)
+    elif command in ("reload", "check", "status", "on") and not values:
+        return text
+    else:
+        raise ValueError(HELP)
+    if any(ch in value for ch in "\r\n#"):
+        raise ValueError("Invalid value")
+    pattern = rf"^([ \t]*{key}[ \t]*=[ \t]*)[^#\n]*?([ \t]*(?:#.*)?)$"
+    return re.sub(pattern, lambda match: match[1] + value + match[2], text, flags=re.MULTILINE)
+
+
+def save(text):
+    if FILE.is_symlink():
+        raise ValueError("Edit the linked file directly.")
+    with tempfile.TemporaryDirectory(dir=FILE.parent) as folder:
+        pending = Path(folder) / FILE.name
+        pending.write_text(text)
+        pending.chmod(FILE.stat().st_mode & 0o777)
+        pending.replace(FILE)
+
+
+def main(argv):
+    command, *values = argv or ["reload"]
+    if command in ("help", "--help", "-h"):
+        print(HELP)
         return
-    # Only the four display keys above are managed. Never override the user's accent.
-    before={k:get(k) for k in prefs}
-    changed=[k for k,v in prefs.items() if before[k]!=v]
-    try:
-        for k in changed: put(k,prefs[k])
-        if text!=old:write(text)
-        if running():subprocess.run(args,check=True,timeout=5)
-        elif cmd=='on':service('start')
-        else:print('Borders stopped. Use the on command to start them.')
-    except Exception:
-        if text!=old and FILE.read_text()==text:write(old)
-        for k in changed:
-            if get(k)!=before[k]:put(k,before[k])
-        raise
-    if changed: print('Window and menu changes take effect when apps reopen.')
+    if command == "off" and not values:
+        service("stop")
+        return
 
-if __name__=='__main__':
-    try:main(sys.argv[1:])
-    except (OSError,ValueError,subprocess.SubprocessError) as err:sys.exit(str(err))
+    old = FILE.read_text()
+    text = edit(old, command, values)
+    settings = parse(text)
+    args, prefs = render(settings)
+    if command in ("check", "status"):
+        print(FILE)
+        print("  ".join(f"{key}={settings[key]}" for key in CORE))
+        print("Excluded apps:", settings.get("exclude") or "none")
+        if command == "check":
+            return
+
+    active = running()
+    defaults = plistlib.loads(subprocess.check_output(["/usr/bin/defaults", "export", "-g", "-"]))
+    before = {key: defaults.get(key) for key in prefs}
+    if command == "status":
+        print("Borders running" if active else "Borders stopped")
+        for key, value in before.items():
+            print(key, value)
+        return
+
+    changed = False
+    with ExitStack() as rollback:
+        for key, value in prefs.items():
+            previous = before[key]
+            if previous is not None and not isinstance(previous, (int, float)):
+                raise ValueError(f"Unexpected preference type for {key}")
+            # defaults -float stores single precision, e.g. 0.0099999998 for 0.01.
+            if previous == value or (isinstance(previous, float) and isinstance(value, float)
+                                     and math.isclose(previous, value, rel_tol=1e-6)):
+                continue
+            put(key, value)
+            rollback.callback(put, key, previous)
+            changed = True
+        if text != old:
+            save(text)
+            rollback.callback(lambda: save(old) if FILE.read_text() == text else None)
+        if active:
+            subprocess.run(args, check=True, timeout=5)
+        elif command == "on":
+            service("start")
+        else:
+            print("Borders stopped. Use the on command to start them.")
+        rollback.pop_all()
+    if changed:
+        print("Window and menu changes take effect when apps reopen.")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except (OSError, ValueError, plistlib.InvalidFileException, subprocess.SubprocessError) as error:
+        sys.exit(str(error))

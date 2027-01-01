@@ -49,12 +49,23 @@ def info(bundle):
 
 
 def verify(bundle):
-    require(not bundle.is_symlink() and info(bundle)["CFBundleIdentifier"] == "bobko.aerospace",
+    plist = info(bundle)
+    require(not bundle.is_symlink() and plist["CFBundleIdentifier"] == "bobko.aerospace"
+            and plist["CFBundleExecutable"] == SERVER.name,
             f"Unexpected app at {bundle}")
     run("codesign", "--verify", "--deep", "--strict", bundle)
+    version = plist["CFBundleShortVersionString"]
+    if re.fullmatch(r"\d+\.\d+\.\d+(?:-Beta)?", version):
+        # Homebrew ships a separate CLI. Leave that binary intact for rollback.
+        cli = CLI.parent.parent / "Caskroom/aerospace" / version / f"AeroSpace-v{version}/bin/aerospace"
+        require(cli.is_file() and not cli.is_symlink(), f"Missing Homebrew CLI at {cli}")
+        run("codesign", "--verify", "--strict", cli)
+        return version, cli
+    require((bundle / HELPER).resolve().is_relative_to(bundle.resolve()), "Unexpected CLI path")
     usage = read(bundle / HELPER, "move", "--help")
     for flag in ("--within-tile", "--to-edge", "--reset-tile"):
         require(flag in usage, f"Missing {flag}")
+    return version, APP / HELPER
 
 
 @contextmanager
@@ -87,6 +98,7 @@ def package(src, version, commit):
     with tempfile.TemporaryDirectory(dir=CACHE) as stage:
         bundle = Path(stage) / APP.name
         run("ditto", APP, bundle)
+        (bundle / HELPER).parent.mkdir(exist_ok=True)
         for target, name in [(SERVER, "AeroSpaceApp"), (HELPER, "aerospace")]:
             binary = bundle / target
             run("install", "-m", "755", src / ".build/release" / name, binary)
@@ -116,13 +128,13 @@ def package(src, version, commit):
         return ready / "build.zip"
 
 
-def build():
+def build(*, force=False):
     release = json.loads(read("curl", "-fsSL", "--max-time", "30",
                               f"https://api.github.com/repos/{REPO}/releases/latest"))
     tag = release["tag_name"]
     require(re.fullmatch(r"v\d+\.\d+\.\d+(?:-Beta)?", tag), f"Unknown tag format {tag}")
     version = tag[1:].split("-")[0] + "-local." + patch_id()
-    if info(APP)["CFBundleShortVersionString"] == version:
+    if not force and info(APP)["CFBundleShortVersionString"] == version:
         verify(APP)
         print("Already up to date:", version)
         return None
@@ -194,7 +206,7 @@ def snapshot():
     except sp.CalledProcessError:
         focused = None
     key = next((k for k, v in before.items() if v[0] == focused), None)
-    return dict(windows=before, focused=key, workspace=query("list-workspaces", "--focused"))
+    return {"windows": before, "focused": key, "workspace": query("list-workspaces", "--focused")}
 
 
 def restore(state):
@@ -222,8 +234,12 @@ def restore(state):
         print("Some old windows were unavailable after restart. Check your workspaces.")
 
 
-def launch(version):
-    run("/usr/bin/open", "-g", APP)
+def launch(version, cli):
+    options = []
+    if cli != APP / HELPER:
+        # The original app cannot parse local move flags.
+        options = ["--args", "--config-path", APP / "Contents/Resources/default-config.toml"]
+    run("/usr/bin/open", "-g", APP, *options)
     # A new local signature can require approval before the server opens its socket.
     deadline = time.monotonic() + 120
     print("Waiting up to two minutes for AeroSpace. Approve Device Control and Data Access if prompted.", flush=True)
@@ -240,17 +256,27 @@ def launch(version):
     raise RuntimeError("The updated server did not become ready. Check macOS Accessibility access.")
 
 
+def switch_cli(previous, target):
+    if CLI.resolve() == target.resolve():
+        return
+    require(CLI.is_symlink() and CLI.resolve() == previous.resolve(), "Unexpected AeroSpace CLI link")
+    with tempfile.TemporaryDirectory(dir=CLI.parent) as tmp:
+        link = Path(tmp) / CLI.name
+        link.symlink_to(target)
+        link.replace(CLI)
+
+
 def install(bundle):
-    verify(APP)
-    verify(bundle)
-    require(CLI.resolve() == (APP / HELPER).resolve(), "The CLI no longer points inside the installed app.")
-    previous = info(APP)["CFBundleShortVersionString"]
-    version = info(bundle)["CFBundleShortVersionString"]
+    previous, previous_cli = verify(APP)
+    version, cli = verify(bundle)
+    require(CLI.is_symlink() and CLI.resolve() == previous_cli.resolve(), "Unexpected AeroSpace CLI link")
     if previous == version:
         print("Already installed:", version)
         return
     require(os.access(APP.parent, os.W_OK), "No write access to /Applications. The installed app is unchanged.")
-    require(f"server version: {previous} " in query("--version"), "Start the installed AeroSpace first.")
+    versions = query("--version")
+    require(f"server version: {previous} " in versions and f"client version: {previous} " in versions,
+            "Start the installed AeroSpace first and check the CLI version.")
     backup = BACKUPS / time.strftime("before-update-%Y%m%d-%H%M%S")
     backup.mkdir(mode=0o700, parents=True)
     with tempfile.TemporaryDirectory(prefix=".aerospace-", dir=APP.parent) as staging:
@@ -266,14 +292,16 @@ def install(bundle):
         try:
             APP.rename(old)
             incoming.rename(APP)
-            launch(version)
+            switch_cli(previous_cli, cli)
+            launch(version, cli)
         except BaseException:
             if old.exists():
                 if APP.exists():
                     run("swift", HERE / "patches/StopInstalled.swift", "--allow-stopped")
                     APP.rename(incoming)
                 old.rename(APP)
-            launch(previous)
+            switch_cli(cli, previous_cli)
+            launch(previous, previous_cli)
             restore(state)
             raise
         try:
@@ -297,9 +325,11 @@ def main():
             with unpack(saved[-1]) as bundle:
                 install(bundle)
             return
-        if args.action in ("build", "update"):
-            if build() is None or args.action == "build":
-                return
+        if args.action == "build":
+            build(force=True)
+            return
+        if args.action == "update" and build() is None:
+            return
         with ready_build() as bundle:
             if args.action == "verify":
                 print("Ready:", info(bundle)["CFBundleShortVersionString"])

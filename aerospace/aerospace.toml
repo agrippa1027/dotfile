@@ -1,8 +1,6 @@
 config-version = 2
 start-at-login = true
 persistent-workspaces = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'a', 'scratch']
-default-root-container-layout = 'tiles'
-default-root-container-orientation = 'auto'
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
 [gaps]
@@ -44,27 +42,27 @@ alt-9 = 'workspace 9'
 alt-0 = 'workspace 0'
 alt-a = 'workspace a'
 
-alt-shift-1 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 1'
-alt-shift-2 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 2'
-alt-shift-3 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 3'
-alt-shift-4 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 4'
-alt-shift-5 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 5'
-alt-shift-6 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 6'
-alt-shift-7 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 7'
-alt-shift-8 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 8'
-alt-shift-9 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 9'
-alt-shift-0 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" follow 0'
+alt-shift-1 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 1'
+alt-shift-2 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 2'
+alt-shift-3 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 3'
+alt-shift-4 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 4'
+alt-shift-5 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 5'
+alt-shift-6 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 6'
+alt-shift-7 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 7'
+alt-shift-8 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 8'
+alt-shift-9 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 9'
+alt-shift-0 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" follow 0'
 
-ctrl-alt-shift-1 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 1'
-ctrl-alt-shift-2 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 2'
-ctrl-alt-shift-3 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 3'
-ctrl-alt-shift-4 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 4'
-ctrl-alt-shift-5 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 5'
-ctrl-alt-shift-6 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 6'
-ctrl-alt-shift-7 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 7'
-ctrl-alt-shift-8 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 8'
-ctrl-alt-shift-9 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 9'
-ctrl-alt-shift-0 = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh" send 0'
+ctrl-alt-shift-1 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 1'
+ctrl-alt-shift-2 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 2'
+ctrl-alt-shift-3 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 3'
+ctrl-alt-shift-4 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 4'
+ctrl-alt-shift-5 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 5'
+ctrl-alt-shift-6 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 6'
+ctrl-alt-shift-7 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 7'
+ctrl-alt-shift-8 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 8'
+ctrl-alt-shift-9 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 9'
+ctrl-alt-shift-0 = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh" send 0'
 
 alt-n = 'workspace --wrap-around next'
 alt-p = 'workspace --wrap-around prev'
@@ -88,91 +86,69 @@ alt-shift-equal = 'resize height +40'
 alt-shift-minus = 'resize height -40'
 ctrl-alt-shift-r = 'reload-config'
 
-# Route application windows to their usual workspaces.
+# Check the bundle before asking macOS for a window title.
 [[on-window-detected]]
-if.app-id = 'dev.zed.Zed'
-if.window-title-regex-substring = '^Log( —|$)'
+if = "test %{app-bundle-id} = dev.zed.Zed && test %{window-title} ~= '^Log( —|$)'"
 run = 'layout floating'
 
 [[on-window-detected]]
-if.app-id = 'com.mitchellh.ghostty'
-if.window-title-regex-substring = '^Daily Log$'
+if = "test %{app-bundle-id} = com.mitchellh.ghostty && test %{window-title} ~= '^Daily Log$'"
 run = 'layout floating'
 
 [[on-window-detected]]
-if.app-id = 'com.mitchellh.ghostty'
-if.window-title-regex-substring = '^Scratchpad$'
+if = "test %{app-bundle-id} = com.mitchellh.ghostty && test %{window-title} ~= '^Scratchpad$'"
 run = ['layout floating', 'move-node-to-workspace scratch']
 
+# Route application windows before applying the grid.
 [[on-window-detected]]
 if.app-id = 'com.mitchellh.ghostty'
 run = 'move-node-to-workspace 9'
-    check-further-callbacks = true
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'com.google.Chrome'
-    run = 'move-node-to-workspace 1'
-    check-further-callbacks = true
+if.app-id = 'com.google.Chrome'
+run = 'move-node-to-workspace 1'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'org.mozilla.firefox'
-    run = 'move-node-to-workspace 1'
-    check-further-callbacks = true
+if.app-id = 'org.mozilla.firefox'
+run = 'move-node-to-workspace 1'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'dev.zed.Zed'
-    run = 'move-node-to-workspace 2'
-    check-further-callbacks = true
+if.app-id = 'dev.zed.Zed'
+run = 'move-node-to-workspace 2'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'md.obsidian'
-    run = 'move-node-to-workspace 3'
-    check-further-callbacks = true
+if.app-id = 'md.obsidian'
+run = 'move-node-to-workspace 3'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'net.kovidgoyal.calibre'
-    run = 'move-node-to-workspace 4'
-    check-further-callbacks = true
+if.app-id = 'net.kovidgoyal.calibre'
+run = 'move-node-to-workspace 4'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'com.hnc.Discord'
-    run = 'move-node-to-workspace 7'
-    check-further-callbacks = true
+if.app-id = 'com.hnc.Discord'
+run = 'move-node-to-workspace 7'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'com.usebruno.app'
-    run = 'move-node-to-workspace 6'
-    check-further-callbacks = true
+if.app-id = 'com.usebruno.app'
+run = 'move-node-to-workspace 6'
+check-further-callbacks = true
 
 [[on-window-detected]]
-    if.app-id = 'com.apple.systempreferences'
-    run = 'layout floating'
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
 
 [[on-window-detected]]
-    if.app-name-regex-substring = 'activity'
-    run = 'layout floating'
-
-[[on-window-detected]]
-    if.app-name-regex-substring = 'finder'
-    run = 'layout floating'
-
-[[on-window-detected]]
-    if.app-name-regex-substring = 'messages'
-    run = 'layout floating'
-
-[[on-window-detected]]
-    if.app-name-regex-substring = 'whatsapp'
-    run = 'layout floating'
-
-[[on-window-detected]]
-    if.app-name-regex-substring = 'Font Book'
-    run = 'layout floating'
-
-[[on-window-detected]]
-if.app-name-regex-substring = '^(Raycast|BetterDisplay)$'
+if.app-name-regex-substring = 'activity|finder|messages|whatsapp|Font Book|^(Raycast|BetterDisplay)$'
 run = 'layout floating'
 
 # Apply the same grid to newly detected windows after app routing.
 [[on-window-detected]]
-    if.during-aerospace-startup = false
-    run = 'exec-and-forget /bin/bash "$HOME/.config/aerospace/auto-grid.sh"'
+if.during-aerospace-startup = false
+run = 'exec-and-forget "$HOME/.config/aerospace/auto-grid.sh"'

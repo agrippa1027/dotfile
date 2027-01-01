@@ -6,12 +6,21 @@ Run these commands as your normal macOS user with AeroSpace open. Save your work
 | --- | --- |
 | `~/.config/aerospace/update install` | Install the already tested build on this Mac, without fetching or compiling again. |
 | `~/.config/aerospace/update` | Check the latest official GitHub release. If needed, apply the patches in a fresh checkout, test, build, sign and install. |
-| `~/.config/aerospace/update build` | Prepare the latest build and leave the running app alone. |
+| `~/.config/aerospace/update build` | Rebuild and retest even if this version is installed. Leave the running app alone. |
 | `~/.config/aerospace/update verify` | Verify the staged app signature, patch version, config and custom move flags. |
 | `~/.config/aerospace/update rollback` | Reinstall the most recent backup made by this updater. |
 | `aerospace --version` | Compare the installed CLI and running app versions. |
 
-This setup uses the existing local app in `/Applications/AeroSpace.app`, its bundled CLI linked at `/opt/homebrew/bin/aerospace`, Homebrew Python and Apple’s Command Line Tools. The updater reuses the installed icon and builds both executables locally. It leaves the fork and the upstream PR alone. A Homebrew cask upgrade or reinstall can overwrite the custom app and break the shortcuts.
+## First install from Homebrew
+
+With the current AeroSpace cask, Homebrew Python and Apple’s Command Line Tools installed, start the stock app with its bundled settings. Approve Accessibility access and wait for the app to start before running the updater.
+
+```sh
+open -g /Applications/AeroSpace.app --args --config-path /Applications/AeroSpace.app/Contents/Resources/default-config.toml
+~/.config/aerospace/update
+```
+
+The updater checks the app and CLI signatures, builds both executables locally, then switches the Homebrew CLI symlink to the app’s bundled CLI. Keep the original cask installed for rollback. Restoring the stock app also restores its CLI link and starts that session with its bundled config. The stock app cannot parse the custom move flags. A cask upgrade or reinstall can overwrite the patched app.
 
 ## What carries forward
 

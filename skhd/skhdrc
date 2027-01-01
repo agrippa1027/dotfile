@@ -1,6 +1,5 @@
 # App launchers and screen lock. AeroSpace handles window and workspace shortcuts.
 
-# Launchers
 cmd - return : /opt/homebrew/bin/aerospace workspace 9 && /usr/bin/open -na Ghostty
 cmd + alt - return : /opt/homebrew/bin/aerospace workspace 9 && /usr/bin/open -na Ghostty --args -e /opt/homebrew/bin/tmux new-session -A -s Work
 cmd + shift - return : /usr/bin/open -a Firefox
@@ -9,6 +8,6 @@ cmd + shift - e : /usr/bin/open -a Zed
 cmd + alt - l : "$HOME/.config/skhd/log.sh" --open-log
 cmd + shift - l : "$HOME/.config/skhd/log.sh"
 cmd + alt + shift - l : "$HOME/.config/skhd/log.sh" --open-day
-cmd + shift - n : /bin/bash -c 'if command -v nvim >/dev/null 2>&1; then /usr/bin/open -na Ghostty --args -e "$(command -v nvim)"; else /usr/bin/open -a Zed; fi'
+cmd + shift - n : if editor=$(PATH=/opt/homebrew/bin:/usr/local/bin:$PATH command -v nvim); then exec /usr/bin/open -na Ghostty --args -e "$editor"; else exec /usr/bin/open -a Zed; fi
 cmd + shift - a : /usr/bin/open 'https://chatgpt.com'
 ctrl + alt - l : /opt/homebrew/bin/skhd -k 'cmd + ctrl - q'

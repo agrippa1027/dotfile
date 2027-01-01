@@ -1,5 +1,10 @@
--- Keep plugin-specific borders and statusline separators square.
 return {
+	{
+		"alexpasmantier/hubbamax.nvim",
+		lazy = true,
+		opts = { transparent_background = true },
+	},
+	{ "LazyVim/LazyVim", opts = { colorscheme = "hubbamax" } },
 	{
 		"nvim-lualine/lualine.nvim",
 		opts = {

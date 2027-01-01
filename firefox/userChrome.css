@@ -45,8 +45,6 @@
     --urlbar-inner-border-radius: 0px !important;
     --panel-border-radius: 0px !important;
     --panel-menuitem-border-radius: 0px !important;
-    --panel-background: var(--hub-field) !important;
-    --panel-color: var(--hub-text) !important;
     --panel-border-color: var(--hub-edge) !important;
   }
 
@@ -87,10 +85,8 @@
     --content-scrollbar-inset-inline-end: 0px !important;
     border-radius: 0 !important;
   }
-}
 
-/* Hubbamax on Firefox's built-in Dark theme, including the expanded sidebar. */
-@-moz-document url("chrome://browser/content/browser.xhtml") {
+  /* Firefox's built-in Dark theme, including the expanded sidebar. */
   @media (forced-colors: none) {
     :root {
       --toolbox-background-gradient: none !important;

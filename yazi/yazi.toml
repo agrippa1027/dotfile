@@ -8,11 +8,6 @@ edit = [
 
 [plugin]
 prepend_previewers = [
-  { mime = '', run = 'preview-epub' },
+  { mime = "application/epub+zip", run = "epub" },
   { mime = "application/pdf", run = "to-pdf-preview" },
 ]
-
-prepend_preloaders = [
-  { mime = '', run = 'preview-epub' },
-]
-

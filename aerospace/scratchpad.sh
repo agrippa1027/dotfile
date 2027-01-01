@@ -1,15 +1,9 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
-aerospace=/opt/homebrew/bin/aerospace
-current=$("$aerospace" list-workspaces --focused)
-if [[ "$current" == scratch ]]; then
-  "$aerospace" workspace-back-and-forth
-  exit
+# Check where the toggle landed before opening another terminal.
+state=$(/opt/homebrew/bin/aerospace eval \
+  'workspace --auto-back-and-forth scratch && list-workspaces --focused && list-windows --workspace scratch --count')
+if [[ $state == $'scratch\n0' ]]; then
+  exec /usr/bin/open -na Ghostty --args --title=Scratchpad
 fi
-
-windows=$("$aerospace" list-windows --workspace scratch --count)
-if [[ "$windows" == 0 ]]; then
-  /usr/bin/open -na Ghostty --args --title=Scratchpad
-fi
-"$aerospace" workspace scratch

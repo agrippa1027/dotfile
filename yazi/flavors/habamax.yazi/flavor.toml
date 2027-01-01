@@ -100,16 +100,9 @@ title_error = { fg = "#d75f87" }
 
 [filetype]
 rules = [
-  { mime = "**/image/*", fg = "#87afaf" },
-  { mime = "**/video/*", fg = "#d7af87" },
-  { mime = "**/audio/*", fg = "#d7af87" },
-  { mime = "**/application/zip", fg = "#d75f87" },
-  { mime = "**/application/gzip", fg = "#d75f87" },
-  { mime = "**/application/x-tar", fg = "#d75f87" },
-  { mime = "**/application/x-bzip", fg = "#d75f87" },
-  { mime = "**/application/x-bzip2", fg = "#d75f87" },
-  { mime = "**/application/x-7z-compressed", fg = "#d75f87" },
-  { mime = "**/application/x-rar", fg = "#d75f87" },
+  { mime = "image/*", fg = "#87afaf" },
+  { mime = "{video,audio}/*", fg = "#d7af87" },
+  { mime = "application/{zip,gzip,tar,bzip,bzip2,7z-compressed,rar}", fg = "#d75f87" },
   { url = "*", fg = "#bcbcbc" },
   { url = "*/", fg = "#87afaf" },
 ]

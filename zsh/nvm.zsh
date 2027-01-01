@@ -1,18 +1,17 @@
 load-nvm() {
-  [[ -s /opt/homebrew/opt/nvm/nvm.sh ]] || {
-    print -u2 'NVM is required but /opt/homebrew/opt/nvm/nvm.sh is missing'
+  local prefix=/opt/homebrew/opt/nvm
+  [[ -s $prefix/nvm.sh ]] || {
+    print -u2 "NVM is missing: $prefix/nvm.sh"
     return 1
   }
-  [[ -s /opt/homebrew/opt/nvm/etc/bash_completion.d/nvm ]] || {
-    print -u2 'NVM completion is required but missing'
-    return 1
-  }
-  unset -f nvm node npm npx corepack load-nvm
-  source /opt/homebrew/opt/nvm/nvm.sh
-  source /opt/homebrew/opt/nvm/etc/bash_completion.d/nvm
+  unfunction nvm node npm npx corepack load-nvm
+  source "$prefix/nvm.sh" || return
+  if [[ -s $prefix/etc/bash_completion.d/nvm ]]; then
+    source "$prefix/etc/bash_completion.d/nvm"
+  fi
 }
-nvm() { load-nvm || return; nvm "$@"; }
-node() { load-nvm || return; node "$@"; }
-npm() { load-nvm || return; npm "$@"; }
-npx() { load-nvm || return; npx "$@"; }
-corepack() { load-nvm || return; corepack "$@"; }
+
+nvm node npm npx corepack() {
+  load-nvm || return
+  "$funcstack[1]" "$@"
+}

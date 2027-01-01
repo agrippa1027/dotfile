@@ -1,92 +1,88 @@
-#!/bin/bash
+#!/bin/zsh -f
 # Arrivals 1..4: full, side by side, stack on the right, split the lower right.
-# Called by on-window-detected (no args) or by a send/follow workspace binding.
+# Already-running configurations may still launch this script with /bin/bash.
+if [[ -z ${ZSH_VERSION:-} ]]; then exec /bin/zsh -f "$0" "$@"; fi
 set -eu
-a=/opt/homebrew/bin/aerospace
-if [ "${1:-}" != locked ]; then
-    id=${AEROSPACE_WINDOW_ID:-}
-    if [ "$#" -gt 0 ] && [ -z "$id" ]; then
-        id=$("$a" list-windows --focused --format '%{window-id}') || exit 0
-    fi
-    case "$id" in ''|*[!0-9]*) exit 0 ;; esac
-    # Capture the window before waiting. Kernel locking also survives a failed run.
-    exec /usr/bin/lockf -k -t 5 "${TMPDIR:-/tmp}/aerospace-arrivals-$UID.lock" \
-        /bin/bash "$0" locked "$id" "$@"
-fi
-id=$2
-shift 2
+
+wm=/opt/homebrew/bin/aerospace
+mode=${1:-detected}
+id=${AEROSPACE_WINDOW_ID:-}
 unset AEROSPACE_WINDOW_ID AEROSPACE_WORKSPACE
-case "$id" in ''|*[!0-9]*) exit 1 ;; esac
-windows=$("$a" list-windows --all --format '%{window-id}|%{workspace}|%{window-layout}|%{window-is-fullscreen}|%{workspace-root-container-layout}')
-entry=$(printf '%s\n' "$windows" | awk -F '|' -v id="$id" '$1==id {print; exit}')
-[ -n "$entry" ] || exit 0
-IFS='|' read -r _ source layout fullscreen root <<< "$entry"
-ws=$source
-commands=
-case "${1:-detected}" in
+case $mode in
     send|follow)
-        ws=$2
-        case "$ws" in [0-9]) ;; *) exit 1 ;; esac
-        [ "$source" != "$ws" ] || exit 0
-        commands="move-node-to-workspace --window-id $id"
-        if [ "$1" = follow ]; then commands="$commands --focus-follows-window"; fi
-        commands="$commands $ws"
+        [[ ${2:-} == [0-9] ]] || exit 1
+        # Capture the selected window before waiting behind any other arrivals.
+        if [[ -z $id ]]; then
+            id=$("$wm" list-windows --focused --format '%{window-id}') || exit 0
+        fi
         ;;
     detected) ;;
     *) exit 1 ;;
 esac
-# Use the AeroSpace command language for one layout pass, even for a background send.
-append() { commands="${commands:+$commands && }$1"; }
+[[ $id == <-> ]] || exit 0
+
+# Hold the lock through both the snapshot and the single layout request.
+zmodload zsh/system
+lock=${TMPDIR:-/tmp}/aerospace-arrivals-$UID.lock
+: >> "$lock"
+zsystem flock -t 5 -i 0.005 "$lock"
+
+windows=$("$wm" list-windows --all --format '%{window-id}|%{workspace}|%{window-layout}|%{window-is-fullscreen}|%{workspace-root-container-layout}')
+rows=("${(@f)windows}")
+# Match only the exact ID in the first field, even if focus changed while waiting.
+entry=${(M)rows:#$id\|*}
+[[ -n $entry ]] || exit 0
+IFS='|' read -r _ ws layout fullscreen root <<< "$entry"
+
+actions=()
+if [[ $mode != detected ]]; then
+    [[ $ws != "$2" ]] || exit 0
+    ws=$2
+    move="move-node-to-workspace --window-id $id"
+    if [[ $mode == follow ]]; then move+=" --focus-follows-window"; fi
+    actions+=("$move $ws")
+fi
+
 apply() {
-    if [ -n "$commands" ]; then "$a" eval "$commands"; fi
+    if (( ${#actions} )); then "$wm" eval "${(j: && :)actions}"; fi
     exit 0
 }
-case "$ws" in ''|*[!a-zA-Z0-9_]*|scratch) apply ;; esac
-case "$layout:$fullscreen" in h_tiles:false|v_tiles:false) ;; *) apply ;; esac
 
-# Count only the other tiles on the destination. list-windows sorts by app name.
+case $ws in ''|*[!a-zA-Z0-9_]*|scratch) apply ;; esac
+case $layout:$fullscreen in h_tiles:false|v_tiles:false) ;; *) apply ;; esac
+
+# Count only other tiles at the destination. Leave fullscreen and accordion layouts alone.
 h=0 v=0
-single=
-while IFS='|' read -r other space kind full orientation; do
-    [ "$space" = "$ws" ] && [ "$other" != "$id" ] || continue
-    [ "$kind" != floating ] || continue
-    [ "$full" = false ] || apply
-    case "$other" in ''|*[!0-9]*) apply ;; esac
-    case "$kind" in
-        h_tiles) h=$((h+1)); single=$other ;;
-        v_tiles) v=$((v+1)); single=$other ;;
-        *) apply ;; # Leave accordion workspaces alone.
+for row in "${rows[@]}"; do
+    [[ $row == <->"|$ws|"* && $row != "$entry" ]] || continue
+    IFS='|' read -r other _ kind full orientation <<< "$row"
+    [[ $kind != floating ]] || continue
+    [[ $full == false ]] || apply
+    case $kind in
+        h_tiles) h=$((h+1)) ;;
+        v_tiles) v=$((v+1)) ;;
+        *) apply ;;
     esac
+    single=$other
     root=$orientation
-done <<< "$windows"
+done
 
-case "$h:$v" in
+case $h:$v in
     0:0)
-        # A new workspace starts with one full tile.
-        if [ "$source" != "$ws" ]; then append "move --window-id $id --reset-tile"; fi
+        if [[ $mode != detected ]]; then actions+=("move --window-id $id --reset-tile"); fi
         ;;
     1:0|0:1)
-        if [ "$root" != h_tiles ]; then append "layout --workspace $ws --root h_tiles"; fi
-        # The second window takes the real split, replacing any solo half reservation.
-        append "move --window-id $single --reset-tile"
-        append "move --window-id $id --to-edge right"
-        append "balance-sizes --workspace $ws"
+        if [[ $root != h_tiles ]]; then actions+=("layout --workspace $ws --root h_tiles"); fi
+        actions+=("move --window-id $single --reset-tile" "move --window-id $id --to-edge right")
         ;;
-    2:0)
-        [ "$root" = h_tiles ] || apply
-        # Put the arrival after the rightmost window even if the left one had focus.
-        append "move --window-id $id --to-edge right"
-        append "join-with --window-id $id left"
-        append "balance-sizes --workspace $ws"
+    2:0|1:2)
+        [[ $root == h_tiles ]] || apply
+        actions+=("move --window-id $id --to-edge right" "join-with --window-id $id left")
+        if (( v == 2 )); then
+            actions+=("(swap --window-id $id down || true)" "join-with --window-id $id up")
+        fi
         ;;
-    1:2)
-        [ "$root" = h_tiles ] || apply
-        # Join the stack, move to its bottom if needed, then split that row horizontally.
-        append "move --window-id $id --to-edge right"
-        append "join-with --window-id $id left"
-        append "(swap --window-id $id down || true)"
-        append "join-with --window-id $id up"
-        append "balance-sizes --workspace $ws"
-        ;;
+    *) apply ;;
 esac
+if (( h + v )); then actions+=("balance-sizes --workspace $ws"); fi
 apply

@@ -1,44 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if ! command -v brew >/dev/null 2>&1; then
-  echo "Homebrew not found. Install it first: https://brew.sh"
-  exit 1
+die() { printf '%s\n' "$*" >&2; exit 1; }
+
+config="$HOME/.config"
+[[ -f "$config/.zshrc" && "$config/scripts/bootstrap.sh" -ef "$0" ]] ||
+  die "Place the dotfiles in $config before running bootstrap."
+if [[ -e "$HOME/.zshrc" || -L "$HOME/.zshrc" ]]; then
+  [[ "$HOME/.zshrc" -ef "$config/.zshrc" ]] ||
+    die "Back up your unmanaged ~/.zshrc before running bootstrap."
 fi
 
-echo "Installing core CLI tools..."
-brew install git neovim tmux yazi btop fzf ripgrep fd starship zoxide stow deno bun nvm go pnpm python jq lua
-brew install asmvik/formulae/skhd
-mkdir -p "$HOME/.nvm"
+[[ -x /opt/homebrew/bin/brew ]] || die "Install Homebrew for Apple silicon from https://brew.sh"
+export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
 
-echo "Installing UI apps..."
-brew install --cask ghostty raycast font-maple-mono-nf
-brew install --cask nikitabobko/tap/aerospace
+brew install git gh neovim tmux yazi btop fastfetch fzf ripgrep fd starship zoxide \
+  nvm docker go python lua stylua mupdf poppler asmvik/formulae/skhd felixkratz/formulae/borders
+brew install --cask font-maple-mono-nf
+[[ -d /Applications/Ghostty.app ]] || brew install --cask ghostty
+[[ -d /Applications/Zed.app ]] || brew install --cask zed
+[[ -d /Applications/Firefox.app ]] || brew install --cask firefox
+# Reinstalling the cask can replace the patched app and break tiled moves.
+[[ -d /Applications/AeroSpace.app ]] || brew install --cask nikitabobko/tap/aerospace
 
-zinit_home="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-echo "Ensuring Zinit is installed..."
-if [[ ! -d "$zinit_home" ]]; then
-  mkdir -p "$(dirname "$zinit_home")"
+mkdir -p "$HOME/.nvm" "$HOME/dev"
+zinit_home="${XDG_DATA_HOME:-$HOME/.local/share}/zinit/zinit.git"
+[[ -f "$zinit_home/zinit.zsh" ]] ||
   git clone https://github.com/zdharma-continuum/zinit.git "$zinit_home"
-fi
+[[ -d "$HOME/dev/daily-log.nvim/lua/daily-log" ]] ||
+  git clone https://github.com/agrippa1027/daily-log.nvim.git "$HOME/dev/daily-log.nvim"
 
-secrets_file="$HOME/.config/zsh/secrets.zsh"
-if [[ -e "$secrets_file" && ! -f "$secrets_file" ]]; then
-  echo "$secrets_file exists but is not a regular file." >&2
-  exit 1
-fi
-if [[ ! -e "$secrets_file" ]]; then
-  mkdir -p "$(dirname "$secrets_file")"
-  install -m 600 /dev/null "$secrets_file"
-fi
-chmod 600 "$secrets_file"
+[[ -e "$HOME/.zshrc" ]] || ln -s "$config/.zshrc" "$HOME/.zshrc"
 
-if [[ -e "$HOME/.zshrc" && ! "$HOME/.zshrc" -ef "$HOME/.config/.zshrc" ]]; then
-  echo "Existing ~/.zshrc is unmanaged; move or back it up before running bootstrap again." >&2
-  exit 1
+if ! aerospace move --help | grep -q -- '--reset-tile'; then
+  echo "Follow $config/aerospace/README.md to install the patched AeroSpace build."
 fi
-ln -sfn "$HOME/.config/.zshrc" "$HOME/.zshrc"
-
-echo "Bootstrap finished."
-echo "Open AeroSpace and grant it Accessibility access. Grant skhd Accessibility access and run skhd --start-service for the app launchers."
-echo "Next: run ~/.config/scripts/check-configs.sh"
+echo "Grant AeroSpace and skhd Accessibility access, then run skhd --start-service."
+echo "Open a new terminal, then run $config/scripts/check-configs.sh."

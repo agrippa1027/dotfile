@@ -251,7 +251,6 @@
       --background-color-canvas: #1c1c1c !important;
       --background-color-box: #262626 !important;
       --background-color-box-info: #303030 !important;
-      --background-color-box-hover: #303030 !important;
       --card-background-color: #262626 !important;
       --card-border-color: #3a3a3a !important;
       --card-border-radius: 0px !important;
@@ -272,10 +271,8 @@
       --link-color: #87afaf !important;
       --link-color-hover: #a1c5c5 !important;
       --focus-outline-color: #87afaf !important;
-      --in-content-page-background: #1c1c1c !important;
-      --in-content-page-color: #dadada !important;
-      background-color: #1c1c1c !important;
-      color: #dadada !important;
+      background-color: var(--background-color-canvas) !important;
+      color: var(--text-color) !important;
     }
     :root, body, button, input, select, textarea, moz-button, .category-name {
       font-family: "Maple Mono NF", monospace !important;

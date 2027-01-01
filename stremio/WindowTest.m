@@ -3,9 +3,14 @@
 #include <assert.h>
 
 @interface TestWindow : NSWindow
+@property NSUInteger titleUpdates;
 @end
 @implementation TestWindow
 - (NSString *)frameAutosaveName { return @"StremioMainWindow"; }
+- (void)setTitleVisibility:(NSWindowTitleVisibility)value {
+    self.titleUpdates++;
+    [super setTitleVisibility:value];
+}
 @end
 
 @interface TestPanel : NSPanel
@@ -24,10 +29,15 @@ static NSWindow *sample(Class type) {
     return w;
 }
 
+static void drainMainQueue(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{ CFRunLoopStop(CFRunLoopGetMain()); });
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1, false);
+}
+
 int main(void) {
     @autoreleasepool {
         [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyProhibited];
-        NSWindow *window = sample(TestWindow.class);
+        TestWindow *window = (TestWindow *)sample(TestWindow.class);
         NSWindow *other = sample(NSWindow.class);
         NSWindow *panel = sample(TestPanel.class);
         NSWindow *floating = sample(TestWindow.class);
@@ -53,10 +63,16 @@ int main(void) {
         }
 
         [window standardWindowButton:NSWindowCloseButton].hidden = NO;
-        [NSNotificationCenter.defaultCenter postNotificationName:NSWindowDidExitFullScreenNotification
-                                                           object:window];
-        [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.12]];
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center postNotificationName:NSWindowDidExitFullScreenNotification object:window];
+        drainMainQueue();
         assert([window standardWindowButton:NSWindowCloseButton].hidden);
+
+        window.titleUpdates = 0;
+        [center postNotificationName:NSWindowDidBecomeMainNotification object:window];
+        [center postNotificationName:NSWindowDidBecomeKeyNotification object:window];
+        drainMainQueue();
+        assert(window.titleUpdates == 1);
         puts("Stremio window checks passed.");
     }
 }

@@ -5,10 +5,15 @@ cd "${0:A:h}"
 app=/Applications/Stremio.app
 lib="$PWD/.build/TitleBar.dylib"
 
-if [[ ! -x "$app/Contents/MacOS/Stremio" ]] ||
-   [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") != com.westbridge.stremio5-mac ]]; then
-    print -u2 'Expected Stremio Desktop 5 in /Applications.'
-    exit 1
+if (( $# == 0 )); then
+    if [[ ! -x "$app/Contents/MacOS/Stremio" ]] ||
+       [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") != com.westbridge.stremio5-mac ]]; then
+        print -u2 'Expected Stremio Desktop 5 in /Applications.'
+        exit 1
+    fi
+elif [[ $# != 1 || $1 != --build ]]; then
+    print -u2 'Usage: launch [--build]'
+    exit 2
 fi
 
 if [[ ! -f "$lib" || TitleBar.m -nt "$lib" || launch -nt "$lib" ]]; then
@@ -16,10 +21,11 @@ if [[ ! -f "$lib" || TitleBar.m -nt "$lib" || launch -nt "$lib" ]]; then
     /bin/mkdir -p .build
     tmp=$(/usr/bin/mktemp "$lib.XXXXXXXX")
     trap '/bin/rm -f "$tmp"' EXIT
-    /usr/bin/clang -fobjc-arc -O2 -Wall -Wextra -dynamiclib -framework AppKit TitleBar.m -o "$tmp"
+    /usr/bin/clang -fobjc-arc -O2 -Wall -Wextra -dynamiclib -install_name "$lib" \
+        -framework AppKit TitleBar.m -o "$tmp"
     /bin/mv -f "$tmp" "$lib"
     trap - EXIT
 fi
 
-[[ ${1:-} != --build ]] || exit 0
+(( $# == 0 )) || exit 0
 exec /usr/bin/open --env "DYLD_INSERT_LIBRARIES=$lib" "$app"

@@ -12,7 +12,7 @@ Tested on Stremio 5.1.33 for Apple silicon and macOS 27.2.1. This is an unoffici
 
 ## Offscreen checks
 
-Run these from this folder to check frame preservation, hidden buttons, secondary windows and fullscreen restoration without starting Stremio.
+Run these from this folder to check frame preservation, hidden buttons, secondary windows, focus events and fullscreen restoration. These checks use AppKit alone and work without Stremio installed.
 
 ```sh
 ./launch --build

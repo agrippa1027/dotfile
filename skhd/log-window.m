@@ -1,7 +1,6 @@
 // Only manage the dedicated Ghostty instance that launched this editor.
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
-#import <libproc.h>
 #import <unistd.h>
 
 // AeroSpace reports a one-based index into NSScreen.screens.
@@ -21,9 +20,8 @@ static NSRect availableFrame(NSScreen *screen) {
     return visible;
 }
 
-static NSRect logFrame(NSScreen *screen) {
-    NSRect visible = availableFrame(screen);
-    // The log profile renders at 100 × 30 cells on both Retina displays.
+static NSRect logFrame(NSRect visible) {
+    // Match the log profile while leaving a margin on smaller screens.
     CGFloat width = MIN(926, NSWidth(visible) - 20);
     CGFloat height = MIN(880, NSHeight(visible) - 20);
     return NSMakeRect(round(NSMidX(visible) - width / 2),
@@ -38,7 +36,7 @@ static id attribute(AXUIElementRef element, CFStringRef key) {
 
 static int centerLog(pid_t pid, NSScreen *screen) {
     if (!screen || !AXIsProcessTrusted()) return 1;
-    NSRect frame = logFrame(screen);
+    NSRect frame = logFrame(availableFrame(screen));
     CGPoint target = CGPointMake(frame.origin.x, NSMaxY(NSScreen.screens.firstObject.frame) - NSMaxY(frame));
     CGSize size = frame.size;
     AXUIElementRef app = AXUIElementCreateApplication(pid);
@@ -56,18 +54,23 @@ static int centerLog(pid_t pid, NSScreen *screen) {
             if (!originValue || !sizeValue ||
                 !AXValueGetValue((__bridge AXValueRef)originValue, kAXValueCGPointType, &position) ||
                 !AXValueGetValue((__bridge AXValueRef)sizeValue, kAXValueCGSizeType, &actual)) continue;
-            if (CGSizeEqualToSize(actual, size) && CGPointEqualToPoint(position, target)) {
+            // Ghostty can round the requested size. Retry only on AX errors.
+            BOOL resize = !CGSizeEqualToSize(actual, size);
+            AXError resized = kAXErrorSuccess, moved = kAXErrorSuccess;
+            if (resize) {
+                AXValueRef newSize = AXValueCreate(kAXValueCGSizeType, &size);
+                resized = AXUIElementSetAttributeValue(window, kAXSizeAttribute, newSize);
+                CFRelease(newSize);
+            }
+            if (resize || !CGPointEqualToPoint(position, target)) {
+                AXValueRef newPosition = AXValueCreate(kAXValueCGPointType, &target);
+                moved = AXUIElementSetAttributeValue(window, kAXPositionAttribute, newPosition);
+                CFRelease(newPosition);
+            }
+            if (resized == kAXErrorSuccess && moved == kAXErrorSuccess) {
                 result = 0;
                 break;
             }
-            if (!CGSizeEqualToSize(actual, size)) {
-                AXValueRef newSize = AXValueCreate(kAXValueCGSizeType, &size);
-                AXUIElementSetAttributeValue(window, kAXSizeAttribute, newSize);
-                CFRelease(newSize);
-            }
-            AXValueRef newPosition = AXValueCreate(kAXValueCGPointType, &target);
-            AXUIElementSetAttributeValue(window, kAXPositionAttribute, newPosition);
-            CFRelease(newPosition);
         }
         if (!result) break;
     }
@@ -80,38 +83,15 @@ int main(int argc, char **argv) {
         if (argc == 3 && strcmp(argv[1], "offset") == 0) {
             NSScreen *screen = display(atoi(argv[2]));
             if (!screen) return 1;
-            NSRect frame = logFrame(screen);
             NSRect visible = availableFrame(screen);
+            NSRect frame = logFrame(visible);
             printf("%.0f %.0f\n", NSMinX(frame) - NSMinX(visible), NSMaxY(visible) - NSMaxY(frame));
             return 0;
         }
-        if (argc < 2 || argc > 4) return 1;
+        if (argc != 4 || strcmp(argv[2], "center") != 0) return 1;
         pid_t pid = atoi(argv[1]);
         NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
         if (![app.bundleIdentifier isEqualToString:@"com.mitchellh.ghostty"]) return 1;
-
-        if (argc == 4 && strcmp(argv[2], "center") == 0) {
-            return centerLog(pid, display(atoi(argv[3])));
-        }
-
-        if (argc == 2) {
-            if (!app.hidden) [app hide];
-            return 0;
-        }
-
-        // Ghostty can keep running after its final hidden surface closes.
-        // Give it time to finish. Leave it alone if another shell is attached.
-        if (argc != 3 || strcmp(argv[2], "finish") != 0) return 1;
-        usleep(1200000);
-        pid_t children[8];
-        if (app.terminated || proc_listchildpids(pid, children, sizeof(children)) != 0) return 0;
-        NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID));
-        for (NSDictionary *window in windows) {
-            if ([window[@"kCGWindowOwnerPID"] intValue] == pid &&
-                [window[@"kCGWindowLayer"] intValue] == 0 &&
-                [window[@"kCGWindowIsOnscreen"] boolValue]) return 0;
-        }
-        [app terminate];
+        return centerLog(pid, display(atoi(argv[3])));
     }
-    return 0;
 }

@@ -30,15 +30,20 @@ static void hideTitleBar(NSWindow *window) {
 
 static void observeStremioWindows(void) {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    __block NSWindow *pending = nil;
     for (NSNotificationName name in @[NSWindowDidBecomeMainNotification,
                                       NSWindowDidBecomeKeyNotification,
                                       NSWindowDidExitFullScreenNotification,
                                       NSWindowDidDeminiaturizeNotification]) {
         [center addObserverForName:name object:nil queue:NSOperationQueue.mainQueue
                         usingBlock:^(NSNotification *note) {
-            // Let winit finish its own window setup or fullscreen transition.
+            // Becoming key and main often happen together. Wait for winit once.
+            NSWindow *window = note.object;
+            if (window == pending) return;
+            pending = window;
             dispatch_async(dispatch_get_main_queue(), ^{
-                hideTitleBar(note.object);
+                if (pending == window) pending = nil;
+                hideTitleBar(window);
             });
         }];
     }

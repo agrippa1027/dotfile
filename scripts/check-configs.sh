@@ -1,147 +1,84 @@
 #!/usr/bin/env bash
+# Validate the installed configuration without reloading any running session.
 set -euo pipefail
 
-config_root="${XDG_CONFIG_HOME:-$HOME/.config}"
+ok()  { printf '[ok] %s\n' "$1"; }
+die() { printf '[error] %s\n' "$1" >&2; exit 1; }
 
-ok() {
-  printf '[ok] %s\n' "$1"
-}
+cd "${XDG_CONFIG_HOME:-$HOME/.config}"
+[[ "$HOME/.zshrc" -ef .zshrc ]] || die "$HOME/.zshrc does not point to $PWD/.zshrc"
+[[ ${TERM:-dumb} != dumb ]] || export TERM=xterm-256color
+if [[ -e .git ]]; then
+  tracked=$(git ls-files -- gh/hosts.yml opencode/service.json zsh/secrets.zsh)
+  [[ -z "$tracked" ]] || die "Private files in the Git index: $tracked"
+fi
 
-die() {
-  printf '[error] %s\n' "$1" >&2
-  exit 1
-}
-
-require_file() {
-  [[ -f "$2" ]] || die "$1 missing: $2"
-  ok "$1 found"
-}
-
-require_command() {
-  command -v "$1" >/dev/null 2>&1 || die "Required command missing: $1"
-}
-
-assert_contains() {
-  grep -Eq "$2" "$3" || die "$1"
-  ok "$1"
-}
-
-require_file 'AeroSpace config' "$config_root/aerospace/aerospace.toml"
-require_file 'skhd config' "$config_root/skhd/skhdrc"
-require_file 'Scratchpad launcher' "$config_root/aerospace/scratchpad.sh"
-require_file 'Ghostty config' "$config_root/ghostty/config"
-require_file 'tmux config' "$config_root/tmux/tmux.conf"
-require_file 'Zsh config' "$config_root/.zshrc"
-require_file 'Zsh secrets' "$config_root/zsh/secrets.zsh"
-require_file 'fzf completion' '/opt/homebrew/opt/fzf/shell/completion.zsh'
-require_file 'fzf key bindings' '/opt/homebrew/opt/fzf/shell/key-bindings.zsh'
-require_file 'NVM loader' '/opt/homebrew/opt/nvm/nvm.sh'
-require_file 'NVM completion' '/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm'
-require_file 'Starship config' "$config_root/starship.toml"
-require_file 'Zed settings' "$config_root/zed/settings.json"
-require_file 'Yazi config' "$config_root/yazi/yazi.toml"
-
-for required_command in aerospace skhd jq tmux zsh starship zoxide fzf yazi python3; do
-  require_command "$required_command"
+for cmd in aerospace skhd tmux zsh starship zoxide fzf yazi python3 nvim; do
+  command -v "$cmd" >/dev/null || die "Required command missing: $cmd"
 done
-[[ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ]] || die 'Ghostty app is not installed'
-[[ "$HOME/.zshrc" -ef "$config_root/.zshrc" ]] || die "$HOME/.zshrc is not linked to the managed config"
+for file in /opt/homebrew/opt/fzf/shell/{completion,key-bindings}.zsh \
+            /opt/homebrew/opt/nvm/nvm.sh \
+            "$HOME/dev/daily-log.nvim/lua/daily-log/init.lua"; do
+  [[ -r "$file" ]] || die "Required file missing: $file"
+done
+for file in aerospace/{auto-grid,scratchpad,stremio}.sh stremio/launch skhd/log.sh; do
+  [[ -x "$file" ]] || die "Launcher is not executable: $file"
+done
 
-python3 - "$config_root/aerospace/aerospace.toml" "$config_root/skhd/skhdrc" <<'PY'
-import sys
-import tomllib
+for file in scripts/*.sh skhd/log.sh aerospace/scratchpad.sh; do bash -n "$file"; done
+for file in .zshrc zsh/{aliases,exports,interactive,nvm}.zsh aerospace/{auto-grid,stremio}.sh stremio/launch; do
+  zsh -fn "$file"
+done
+scripts/backup-dotfiles.sh --dry-run >/dev/null
+python3 scripts/check-files.py
+ok 'Shell syntax, backup paths, settings and shortcuts'
 
-with open(sys.argv[1], "rb") as config_file:
-    aerospace = tomllib.load(config_file)
-window_bindings = aerospace["mode"]["main"]["binding"]
-assert all(window_bindings[f"alt-{key}"] == f"workspace {key}" for key in "1234567890a")
+borders/bordersrc check >/dev/null
+aerospace reload-config --dry-run --no-gui --warnings-as-errors
+ok 'Borders and AeroSpace'
 
-bindings = {}
-for line in open(sys.argv[2]):
-    line = line.strip()
-    if not line or line.startswith("#"):
-        continue
-    key, command = line.split(":", 1)
-    key = " ".join(key.split())
-    assert key not in bindings, f"Duplicate shortcut: {key}"
-    assert command.strip(), f"Empty shortcut: {key}"
-    bindings[key] = command.strip()
-assert bindings["cmd - return"].endswith("/usr/bin/open -na Ghostty")
-assert bindings["cmd + shift - return"] == "/usr/bin/open -a Firefox"
-assert all(f"cmd - {key}" not in bindings for key in ("c", "v", "a", "q", "w", "space", "tab", "f", "s", "o", "k", "backspace"))
-PY
-bash -n "$config_root/aerospace/scratchpad.sh"
-bash -n "$config_root/skhd/log.sh"
-ok 'AeroSpace and skhd configs validate'
+ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
+[[ -x "$ghostty" ]] || die 'Ghostty is missing'
+"$ghostty" +validate-config --config-file="$PWD/ghostty/config"
+ok 'Ghostty'
 
-/Applications/Ghostty.app/Contents/MacOS/ghostty \
-  +validate-config --config-file="$config_root/ghostty/config" >/dev/null 2>&1
-ok 'Ghostty config validates'
-
-tmux_socket="${TMPDIR:-/tmp}/omarchy-config-check-$$.sock"
-cleanup_tmux() {
-  if [[ -S "$tmux_socket" ]]; then
-    tmux -S "$tmux_socket" kill-server >/dev/null 2>&1
-  fi
-  rm -f "$tmux_socket"
+# Use a private socket and an inert pane. Never source into the work server.
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/config-check.XXXXXXXX")
+test_tmux() { tmux -S "$tmp/tmux" "$@"; }
+cleanup() {
+  test_tmux kill-server >/dev/null 2>&1 || true
+  rm -f "$tmp/tmux"
+  rmdir "$tmp"
 }
-trap cleanup_tmux EXIT INT TERM
-tmux -S "$tmux_socket" -f "$config_root/tmux/tmux.conf" new-session -d -s config-check
-[[ "$(tmux -S "$tmux_socket" show-options -gv prefix)" == C-Space ]] || die 'tmux prefix is not C-Space'
-cleanup_tmux
-trap - EXIT INT TERM
-ok 'tmux config loads in an isolated server'
+trap cleanup EXIT
+test_tmux -f "$PWD/tmux/tmux.conf" new-session -d -s config-check 'sleep 30'
+features=$(test_tmux show-options -sv terminal-features)
+[[ "$features" == *xterm-ghostty:RGB:extkeys:clipboard:focus:hyperlinks:osc7:title* ]] ||
+  die 'Ghostty terminal capabilities are incomplete'
+test_tmux source-file "$PWD/tmux/tmux.conf"
+[[ $(test_tmux show-options -sv terminal-features) == "$features" ]] || die 'Reload changed terminal features'
+[[ $(test_tmux show-options -gv prefix) == C-Space ]] || die 'Expected C-Space prefix'
+[[ $(test_tmux show-options -gv prefix2) == None ]] || die 'Unexpected secondary prefix'
+[[ $(test_tmux list-keys -T root M-Enter) == *"split-window -v"* ]] || die 'Missing vertical split'
+trap - EXIT
+cleanup
+ok 'Isolated tmux startup, reload and shortcuts'
 
-assert_contains 'Ghostty titlebar is hidden' '^macos-titlebar-style[[:space:]]*=[[:space:]]*hidden$' "$config_root/ghostty/config"
-assert_contains 'Ghostty emits Shift-Enter CSI-u' '^keybind[[:space:]]*=[[:space:]]*shift\+enter=text:\\x1b\[13;2u$' "$config_root/ghostty/config"
-assert_contains 'Ghostty emits Alt-Enter CSI-u' '^keybind[[:space:]]*=[[:space:]]*alt\+enter=' "$config_root/ghostty/config"
-assert_contains 'Ghostty emits Alt-Shift-Enter CSI-u' '^keybind[[:space:]]*=[[:space:]]*alt\+shift\+enter=' "$config_root/ghostty/config"
-assert_contains 'tmux uses Ctrl-Space prefix' '^set -g prefix C-Space$' "$config_root/tmux/tmux.conf"
-assert_contains 'tmux supports direct vertical splits' '^bind -n M-Enter split-window -v' "$config_root/tmux/tmux.conf"
-if grep -Eq '^set -g prefix2|^bind C-b' "$config_root/tmux/tmux.conf"; then
-  die 'Legacy tmux prefix fallback remains configured'
-fi
-ok 'tmux has no legacy prefix fallback'
+# Run all integration checks after the same interactive startup.
+zsh -ic '
+  fail() { print -u2 -r -- "[error] $1"; exit 1 }
+  [[ $(bindkey -M viins "^R") == "\"^R\" fzf-history-widget" ]] || fail "Missing fzf history"
+  [[ ${(j: :)ZSH_AUTOSUGGEST_STRATEGY} == "history completion" ]] || fail "Wrong autosuggestion strategy"
+  [[ ${_comps[ggp]} == _git ]] || fail "Missing Git alias completion"
+  [[ ${_comps[docker]} == _docker ]] || fail "Missing Docker completion"
+  files=($^fpath/_docker(N))
+  [[ $files[1] == /opt/homebrew/share/zsh/site-functions/_docker ]] || fail "Wrong Docker completion"
+  _zsh_autosuggest_strategy_completion "docker syst"
+  [[ $suggestion == "docker system" ]] || fail "Docker autosuggestion failed"
+'
+STARSHIP_CONFIG="$PWD/starship.toml" starship explain >/dev/null
+ok 'Zsh keybindings, completions, autosuggestions and Starship'
 
-zsh -n "$config_root/.zshrc"
-ok 'Zsh config parses'
-
-ctrl_r_binding="$(zsh -ic 'bindkey -M viins "^R"' 2>/dev/null)"
-[[ "$ctrl_r_binding" == '"^R" fzf-history-widget' ]] || \
-  die "Ctrl-R is not bound to fzf history in viins: $ctrl_r_binding"
-ok 'Ctrl-R opens fzf history in viins'
-
-autosuggest_strategy="$(zsh -ic 'print -r -- ${(j: :)ZSH_AUTOSUGGEST_STRATEGY}' 2>/dev/null)"
-[[ "$autosuggest_strategy" == 'history completion' ]] || \
-  die "Zsh autosuggestion strategy is incomplete: $autosuggest_strategy"
-ok 'Zsh autosuggestions fall back from history to completion'
-
-docker_completion="$(zsh -ic 'print -r -- ${_comps[docker]-missing}' 2>/dev/null)"
-[[ "$docker_completion" == '_docker' ]] || \
-  die "Docker completion is not registered: $docker_completion"
-ok 'Docker completion is registered'
-
-docker_completion_file="$(zsh -ic 'completion_files=($^fpath/_docker(N)); print -r -- $completion_files[1]' 2>/dev/null)"
-[[ "$docker_completion_file" == '/opt/homebrew/share/zsh/site-functions/_docker' ]] || \
-  die "Docker completion does not resolve to Homebrew: $docker_completion_file"
-ok 'Docker completion resolves to Homebrew'
-
-docker_autosuggestion="$(zsh -ic '_zsh_autosuggest_strategy_completion "docker syst"; print -r -- "$suggestion"' 2>/dev/null)"
-[[ "$docker_autosuggestion" == 'docker system' ]] || \
-  die "Docker autosuggestion did not complete a subcommand: $docker_autosuggestion"
-ok 'Docker subcommands produce completion-based autosuggestions'
-
-STARSHIP_CONFIG="$config_root/starship.toml" starship explain >/dev/null
-ok 'Starship config validates'
-
-if grep -Eq 'p10k|powerlevel10k' "$config_root/.zshrc"; then
-  die 'Powerlevel10k references remain in Zsh config'
-fi
-ok 'Zsh config is free of Powerlevel10k references'
-
-if command -v nvim >/dev/null 2>&1; then
-  nvim --headless '+qa' >/dev/null 2>&1
-  ok 'Neovim starts headless'
-fi
-
-printf 'Validation complete.\n'
+NVIM_LOG_FILE=/dev/null nvim --headless -i NONE \
+  '+if v:errmsg != "" | cquit | endif' '+qa'
+ok 'Neovim startup'

@@ -1,15 +1,11 @@
 {
-  // ============================================================
-  //  APPEARANCE
-  // ============================================================
+  // Editor integrations
   "show_edit_predictions": true,
   "edit_predictions": {
     "mode": "eager",
     "allow_data_collection": "yes",
     "provider": "copilot",
   },
-  "ui_font_family": "Maple Mono NF",
-  // "ui_font_family": "Comic Code Ligatures",
   "prettier": {
     "allowed": true,
   },
@@ -17,9 +13,10 @@
     "enabled": true,
   },
   "cli_default_open_behavior": "existing_window",
-  // The daily log opens its folder through macOS to avoid focusing another Zed window.
   "default_open_behavior": "new_window",
   "proxy": "",
+
+  // Appearance
   "theme": {
     "mode": "dark",
     "light": "Gruvbox Light Soft",
@@ -30,23 +27,16 @@
     "light": "Catppuccin Frappé",
     "dark": "Zed (Default)",
   },
-
-  // ============================================================
-  //  FONTS
-  // ============================================================
+  "ui_font_family": "Maple Mono NF",
   "ui_font_size": 16,
-  // "buffer_font_family": "JetBrains Mono",
   "buffer_font_family": "Maple Mono NF",
-  // "buffer_font_family": "Comic Code Ligatures",
   "buffer_font_fallbacks": ["JetBrains Mono"],
   "buffer_font_size": 16,
   "buffer_line_height": {
     "custom": 1.6,
   },
 
-  // ============================================================
-  //  EDITOR BEHAVIOR
-  // ============================================================
+  // Editor behavior
   "tab_size": 2,
   "hard_tabs": false,
   "vim_mode": true,
@@ -61,14 +51,11 @@
   "scrollbar": {
     "show": "never",
   },
-
   "cursor_animation": {
     "enabled": false,
   },
 
-  // ============================================================
-  //  PANELS / DOCKS
-  // ============================================================
+  // Panels / docks
   "project_panel": {
     "dock": "left",
   },
@@ -83,11 +70,13 @@
     "tree_view": true,
     "dock": "left",
   },
+
+  // Agent
   "agent": {
     "commit_message_model": {
       "provider": "openai-subscribed",
       "model": "gpt-6.2-sol",
-      "enable_thinking": false
+      "enable_thinking": false,
     },
     "threads_sidebar": {
       "position": "right",
@@ -148,9 +137,7 @@
     "model_parameters": [],
   },
 
-  // ============================================================
-  //  LANGUAGES
-  // ============================================================
+  // Languages
   "languages": {
     "Markdown": {
       "soft_wrap": "none",
@@ -206,9 +193,7 @@
     },
   },
 
-  // ============================================================
-  //  REMOTE / SSH
-  // ============================================================
+  // Remote projects
   "ssh_connections": [
     {
       "host": "github.com",
@@ -216,12 +201,7 @@
     },
   ],
 
-  // ============================================================
-  //  Terminal
-  // ============================================================
-  // Terminals open in center panes via `workspace::NewCenterTerminal`.
   "terminal": {
-    // "font_family": "JetBrains Mono",
     "font_family": "Maple Mono NF",
     "font_fallbacks": ["JetBrains Mono"],
     "line_height": {
@@ -229,9 +209,6 @@
     },
   },
 
-  // ============================================================
-  //  Markdown
-  // ============================================================
   "markdown_preview": {
     "limit_content_width": false,
   },

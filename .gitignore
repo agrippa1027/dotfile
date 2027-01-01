@@ -1,3 +1,12 @@
+# Local accounts, credentials and application state
+/gh/hosts.yml
+/opencode/service.json
+/opencode/package.json
+/opencode/package-lock.json
+/opencode/bun.lock
+/opencode/node_modules/
+/zsh/secrets.zsh
+*.log
 configstore
 github-copilot
 gtk-2.0
@@ -18,10 +27,8 @@ zed/embeddings
 zed/prompts
 zed/keymap_backup.json
 zed/settings_backup.json
-zsh/secrets.zsh
 tmux/plugins
 .omx
-
 nnn/.lastd
 
 # Tested, locally signed AeroSpace builds

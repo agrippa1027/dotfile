@@ -19,5 +19,7 @@ require("lazy").setup({
 		{ "LazyVim/LazyVim", import = "lazyvim.plugins" },
 		{ import = "plugins" },
 	},
+	-- Pick up plugin changes on restart instead of scanning every two seconds.
+	change_detection = { enabled = false },
 	install = { colorscheme = { "hubbamax", "habamax" } },
 })
